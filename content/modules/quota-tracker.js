@@ -4,6 +4,10 @@ window.YTSE.quotaTracker = (() => {
   function sendMessage(msg) {
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(msg, (res) => {
+        if (chrome.runtime.lastError) {
+          resolve({ ok: false });
+          return;
+        }
         resolve(res || { ok: false });
       });
     });

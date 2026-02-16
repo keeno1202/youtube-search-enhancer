@@ -45,7 +45,8 @@ window.YTSE.resultRenderer = (() => {
     nativeContainer = firstMatch(selectors.nativeResultsCandidates || []);
     if (!primary || !nativeContainer) return false;
 
-    if (!root) {
+    if (!root || !root.isConnected) {
+      if (root && root.parentElement) root.parentElement.removeChild(root);
       root = document.createElement("section");
       root.id = "ytse-results-root";
 

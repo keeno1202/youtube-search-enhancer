@@ -7,6 +7,17 @@
   --accent: #065fd4;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f0f;
+    --fg: #f1f1f1;
+    --muted: #aaaaaa;
+    --card: #181818;
+    --border: #2d2d2d;
+    --accent: #3ea6ff;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -65,6 +76,8 @@ input[type="text"] {
   padding: 10px 12px;
   font-size: 14px;
   font-family: Roboto, sans-serif;
+  background: var(--card);
+  color: var(--fg);
   outline: none;
   transition: border-color 0.15s;
 }
@@ -86,8 +99,8 @@ button,
   font-size: 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
-  color: #111;
+  background: var(--card);
+  color: var(--fg);
   text-decoration: none;
   padding: 8px 16px;
   cursor: pointer;
@@ -96,7 +109,7 @@ button,
 
 button:hover,
 .link-btn:hover {
-  background: #f0f0f0;
+  background: var(--border);
 }
 
 .status {

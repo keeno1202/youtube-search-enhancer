@@ -41,6 +41,10 @@
   function sendMessage(type, payload) {
     return new Promise((resolve) => {
       chrome.runtime.sendMessage({ type, payload }, (res) => {
+        if (chrome.runtime.lastError) {
+          resolve({ ok: false, error: chrome.runtime.lastError.message });
+          return;
+        }
         resolve(res || { ok: false, error: "NO_RESPONSE" });
       });
     });
@@ -257,7 +261,14 @@
 
     await refreshApiKeyStatus();
     if (!state.apiKeyConfigured) {
-      ns.resultRenderer.restoreNative();
+      try {
+        ns.resultRenderer.renderGuide(
+          "API\u30AD\u30FC\u3092\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002\u8A2D\u5B9A\u753B\u9762\u304B\u3089API\u30AD\u30FC\u3092\u5165\u529B\u3059\u308B\u3068\u3001\u62E1\u5F35\u691C\u7D22\u304C\u4F7F\u3048\u308B\u3088\u3046\u306B\u306A\u308A\u307E\u3059\u3002",
+          () => chrome.runtime.openOptionsPage()
+        );
+      } catch (_e) {
+        ns.resultRenderer.restoreNative();
+      }
       return;
     }
 
@@ -392,8 +403,13 @@
 
       ns.searchInterceptor.onNavigate(onRouteChange);
 
+      let mutationTimer = null;
       const observer = new MutationObserver(() => {
-        ensureFilterButton();
+        if (mutationTimer) return;
+        mutationTimer = setTimeout(() => {
+          mutationTimer = null;
+          ensureFilterButton();
+        }, 300);
       });
       observer.observe(document.documentElement, { childList: true, subtree: true });
     } catch (e) {

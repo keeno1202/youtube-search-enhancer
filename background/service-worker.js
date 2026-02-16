@@ -221,8 +221,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           sendResponse({ ok: false, error: "APIキーが未入力です。" });
           return;
         }
-        await ytFetch("search", { part: "snippet", type: "video", q: "test", maxResults: 1 }, key);
-        await addQuota(100);
+        await ytFetch("videos", { part: "snippet", id: "dQw4w9WgXcQ" }, key);
+        await addQuota(1);
         sendResponse({ ok: true });
         return;
       }
