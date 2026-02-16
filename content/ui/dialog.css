@@ -25,8 +25,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
+  margin-bottom: 6px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--ytse-border);
 }
 
@@ -34,6 +34,11 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
+}
+
+.ytse-dialog-head-btns {
+  display: flex;
+  gap: 8px;
 }
 
 .ytse-dialog-head button {
@@ -49,7 +54,7 @@
 .ytse-dialog-body {
   display: grid;
   gap: 14px;
-  margin-top: 8px;
+  margin-top: 2px;
 }
 
 .ytse-field {

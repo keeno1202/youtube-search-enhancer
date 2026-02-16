@@ -132,11 +132,42 @@ html[dark] {
 .ytse-channel {
   color: var(--ytse-muted);
   font-size: 13px;
+  text-decoration: none;
+}
+
+.ytse-channel:hover {
+  color: var(--ytse-fg);
+}
+
+.ytse-sub-count {
+  color: var(--ytse-muted);
+  font-size: 12px;
 }
 
 .ytse-meta {
   color: var(--ytse-muted);
   font-size: 13px;
+}
+
+.ytse-home-block-btn {
+  border: 1px solid var(--ytse-border);
+  background: transparent;
+  color: var(--ytse-muted);
+  border-radius: 12px;
+  padding: 2px 8px;
+  margin-left: 6px;
+  cursor: pointer;
+  font-family: Roboto, sans-serif;
+  font-size: 11px;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.ytse-home-block-btn:hover {
+  background: var(--ytse-btn-bg);
+  color: var(--ytse-btn-fg);
 }
 
 .ytse-block-btn,
@@ -171,6 +202,41 @@ html[dark] {
 .ytse-guide {
   color: var(--ytse-muted);
   padding: 24px 0;
+}
+
+.ytse-loading {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 32px 0 8px;
+}
+
+.ytse-loading span {
+  width: 10px;
+  height: 10px;
+  background: var(--ytse-accent);
+  border-radius: 50%;
+  animation: ytse-bounce 1.2s infinite ease-in-out;
+}
+
+.ytse-loading span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ytse-loading span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ytse-bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.ytse-loading-text {
+  text-align: center;
+  color: var(--ytse-muted);
+  font-size: 14px;
+  margin: 8px 0 0;
 }
 
 @media (max-width: 900px) {

@@ -33,6 +33,13 @@ window.YTSE.resultRenderer = (() => {
     return `${m}:${String(r).padStart(2, "0")}`;
   }
 
+  function formatSubscribers(n) {
+    const v = Number(n || 0);
+    if (v >= 100000000) return `${(v / 100000000).toFixed(1).replace(/\.0$/, "")}\u5104\u4EBA`;
+    if (v >= 10000) return `${(v / 10000).toFixed(1).replace(/\.0$/, "")}\u4E07\u4EBA`;
+    return `${v.toLocaleString()}\u4EBA`;
+  }
+
   function formatDate(v) {
     const d = new Date(v);
     if (Number.isNaN(d.getTime())) return "";
@@ -116,8 +123,9 @@ window.YTSE.resultRenderer = (() => {
     const channelRow = document.createElement("div");
     channelRow.className = "ytse-channel-row";
 
-    const channel = document.createElement("span");
+    const channel = document.createElement("a");
     channel.className = "ytse-channel";
+    channel.href = `https://www.youtube.com/channel/${item.channelId}`;
     channel.textContent = item.channelTitle || "";
 
     const blockBtn = document.createElement("button");
@@ -133,6 +141,14 @@ window.YTSE.resultRenderer = (() => {
     meta.textContent = `${formatViews(item.viewCount)} ・ ${formatDate(item.publishedAt)}`;
 
     channelRow.appendChild(channel);
+
+    if (item.subscriberCount >= 0 && !item.hiddenSubscriberCount) {
+      const subCount = document.createElement("span");
+      subCount.className = "ytse-sub-count";
+      subCount.textContent = formatSubscribers(item.subscriberCount);
+      channelRow.appendChild(subCount);
+    }
+
     channelRow.appendChild(blockBtn);
 
     body.appendChild(title);
@@ -192,9 +208,33 @@ window.YTSE.resultRenderer = (() => {
     moreBtn.style.display = "none";
   }
 
+  function renderLoading() {
+    if (!ensureRoot()) return;
+    clearChildren(listEl);
+    countEl.textContent = "";
+
+    const spinner = document.createElement("div");
+    spinner.className = "ytse-loading";
+    const dot1 = document.createElement("span");
+    const dot2 = document.createElement("span");
+    const dot3 = document.createElement("span");
+    spinner.appendChild(dot1);
+    spinner.appendChild(dot2);
+    spinner.appendChild(dot3);
+
+    const text = document.createElement("p");
+    text.className = "ytse-loading-text";
+    text.textContent = "\u691C\u7D22\u4E2D\u2026";
+
+    listEl.appendChild(spinner);
+    listEl.appendChild(text);
+    moreBtn.style.display = "none";
+  }
+
   return {
     render,
     renderGuide,
+    renderLoading,
     restoreNative
   };
 })();

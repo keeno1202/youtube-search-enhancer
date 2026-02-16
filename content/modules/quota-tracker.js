@@ -3,13 +3,21 @@ window.YTSE = window.YTSE || {};
 window.YTSE.quotaTracker = (() => {
   function sendMessage(msg) {
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage(msg, (res) => {
-        if (chrome.runtime.lastError) {
-          resolve({ ok: false });
-          return;
-        }
-        resolve(res || { ok: false });
-      });
+      try {
+        chrome.runtime.sendMessage(msg, (res) => {
+          try {
+            if (chrome.runtime.lastError) {
+              resolve({ ok: false });
+              return;
+            }
+            resolve(res || { ok: false });
+          } catch (_) {
+            resolve({ ok: false });
+          }
+        });
+      } catch (_) {
+        resolve({ ok: false });
+      }
     });
   }
 

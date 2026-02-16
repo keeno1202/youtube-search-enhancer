@@ -21,6 +21,12 @@
     {
       "matches": ["https://www.youtube.com/*"],
       "run_at": "document_idle",
+      "world": "MAIN",
+      "js": ["content/card-annotator.js"]
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "run_at": "document_idle",
       "css": ["content/content.css", "content/ui/dialog.css"],
       "js": [
         "content/selectors.js",

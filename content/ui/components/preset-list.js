@@ -18,7 +18,7 @@ window.YTSE.ui.createPresetList = function createPresetList({ onApply, onDelete 
     if (!presets || !presets.length) {
       const empty = document.createElement("p");
       empty.className = "ytse-muted";
-      empty.textContent = "保存済みプリセットはありません。";
+      empty.textContent = "\u4FDD\u5B58\u6E08\u307F\u30D7\u30EA\u30BB\u30C3\u30C8\u306F\u3042\u308A\u307E\u305B\u3093\u3002";
       list.appendChild(empty);
       return;
     }
@@ -33,13 +33,16 @@ window.YTSE.ui.createPresetList = function createPresetList({ onApply, onDelete 
 
       const applyBtn = document.createElement("button");
       applyBtn.type = "button";
-      applyBtn.textContent = "適用";
+      applyBtn.textContent = "\u9069\u7528";
       applyBtn.addEventListener("click", () => onApply && onApply(p));
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
-      delBtn.textContent = "削除";
-      delBtn.addEventListener("click", () => onDelete && onDelete(p));
+      delBtn.textContent = "\u524A\u9664";
+      delBtn.addEventListener("click", () => {
+        if (!confirm(`\u30D7\u30EA\u30BB\u30C3\u30C8\u300C${p.name}\u300D\u3092\u524A\u9664\u3057\u307E\u3059\u304B\uFF1F`)) return;
+        if (onDelete) onDelete(p);
+      });
 
       row.appendChild(name);
       row.appendChild(applyBtn);

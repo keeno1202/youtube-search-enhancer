@@ -7,15 +7,29 @@ window.YTSE.blockManager = (() => {
   const SYNC_SOFT_LIMIT = 95 * 1024;
 
   function storageGet(area, keys) {
-    return new Promise((resolve) => chrome.storage[area].get(keys, resolve));
+    return new Promise((resolve) => {
+      try {
+        chrome.storage[area].get(keys, resolve);
+      } catch (_) {
+        resolve({});
+      }
+    });
   }
 
   function storageSet(area, obj) {
     return new Promise((resolve, reject) => {
-      chrome.storage[area].set(obj, () => {
-        if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
-        else resolve();
-      });
+      try {
+        chrome.storage[area].set(obj, () => {
+          try {
+            if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
+            else resolve();
+          } catch (_) {
+            resolve();
+          }
+        });
+      } catch (_) {
+        resolve();
+      }
     });
   }
 

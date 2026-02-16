@@ -1,6 +1,12 @@
 window.YTSE = window.YTSE || {};
 
 window.YTSE.createDialog = function createDialog(handlers) {
+  const DIALOG_ID = "ytse-dialog-overlay";
+
+  // Prevent duplicate dialogs on extension reload
+  const existing = document.getElementById(DIALOG_ID);
+  if (existing) existing.remove();
+
   const defaults = {
     enabled: true,
     sort: { dateOrder: "none", viewOrder: "none" },
@@ -8,6 +14,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
   };
 
   const overlay = document.createElement("div");
+  overlay.id = DIALOG_ID;
   overlay.className = "ytse-dialog-overlay";
   overlay.style.display = "none";
 
@@ -23,8 +30,16 @@ window.YTSE.createDialog = function createDialog(handlers) {
   closeBtn.type = "button";
   closeBtn.textContent = "\u9589\u3058\u308B";
   closeBtn.addEventListener("click", close);
+  const headBtns = document.createElement("div");
+  headBtns.className = "ytse-dialog-head-btns";
+  const optionsBtn = document.createElement("button");
+  optionsBtn.type = "button";
+  optionsBtn.textContent = "\u8A2D\u5B9A";
+  optionsBtn.addEventListener("click", () => handlers.onOpenOptions && handlers.onOpenOptions());
+  headBtns.appendChild(optionsBtn);
+  headBtns.appendChild(closeBtn);
   head.appendChild(title);
-  head.appendChild(closeBtn);
+  head.appendChild(headBtns);
   panel.appendChild(head);
 
   const errorBox = document.createElement("p");
@@ -158,6 +173,17 @@ window.YTSE.createDialog = function createDialog(handlers) {
   excludeField.appendChild(excludeInput);
   body.appendChild(excludeField);
 
+  // --- Home screen settings ---
+  const homeSection = document.createElement("section");
+  homeSection.className = "ytse-preset-section";
+  const homeTitle = document.createElement("h3");
+  homeTitle.textContent = "\u30DB\u30FC\u30E0\u753B\u9762\u8A2D\u5B9A";
+  homeSection.appendChild(homeTitle);
+
+  const hideShortsToggle = window.YTSE.ui.createToggleSwitch("\u30DB\u30FC\u30E0\u3067\u30B7\u30E7\u30FC\u30C8\u3092\u975E\u8868\u793A");
+  homeSection.appendChild(hideShortsToggle.root);
+  body.appendChild(homeSection);
+
   const presetSection = document.createElement("section");
   presetSection.className = "ytse-preset-section";
   const presetTitle = document.createElement("h3");
@@ -230,7 +256,8 @@ window.YTSE.createDialog = function createDialog(handlers) {
         durationMax: durationMax.value.trim(),
         japaneseOnly: jpToggle.getValue(),
         excludeKeywords: excludeInput.value.trim()
-      }
+      },
+      hideHomeShorts: hideShortsToggle.getValue()
     };
   }
 
@@ -253,6 +280,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
     durationMax.value = s.filters.durationMax || "";
     jpToggle.setValue(!!s.filters.japaneseOnly);
     excludeInput.value = s.filters.excludeKeywords || "";
+    hideShortsToggle.setValue(!!s.hideHomeShorts);
     errorBox.textContent = "";
   }
 

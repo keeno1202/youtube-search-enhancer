@@ -17,36 +17,91 @@
     currentApiOrder: null,
     currentLang: "",
     blockedSet: new Set(),
-    loading: false
+    loading: false,
+    hideHomeShorts: false
   };
 
   let dialog = null;
   let filterButton = null;
   let filterBadge = null;
   let routeReady = false;
+  let contextInvalidated = false;
+  let observer = null;
+  let mutationTimer = null;
+  let lastSearchTime = 0;
+  const SEARCH_COOLDOWN = 1000;
+
+  function isContextValid() {
+    try {
+      return !contextInvalidated && !!chrome.runtime && !!chrome.runtime.id;
+    } catch (_) {
+      contextInvalidated = true;
+      cleanupOnInvalidation();
+      return false;
+    }
+  }
+
+  function cleanupOnInvalidation() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+    if (mutationTimer) {
+      clearTimeout(mutationTimer);
+      mutationTimer = null;
+    }
+  }
 
   function storageGetLocal(keys) {
-    return new Promise((resolve) => chrome.storage.local.get(keys, resolve));
+    if (!isContextValid()) return Promise.resolve({});
+    return new Promise((resolve) => {
+      try {
+        chrome.storage.local.get(keys, resolve);
+      } catch (_) {
+        contextInvalidated = true;
+        cleanupOnInvalidation();
+        resolve({});
+      }
+    });
   }
 
   function storageSetLocal(obj) {
+    if (!isContextValid()) return Promise.resolve();
     return new Promise((resolve, reject) => {
-      chrome.storage.local.set(obj, () => {
-        if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
-        else resolve();
-      });
+      try {
+        chrome.storage.local.set(obj, () => {
+          if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
+          else resolve();
+        });
+      } catch (_) {
+        contextInvalidated = true;
+        cleanupOnInvalidation();
+        resolve();
+      }
     });
   }
 
   function sendMessage(type, payload) {
+    if (!isContextValid()) return Promise.resolve({ ok: false, error: "CONTEXT_INVALIDATED" });
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type, payload }, (res) => {
-        if (chrome.runtime.lastError) {
-          resolve({ ok: false, error: chrome.runtime.lastError.message });
-          return;
-        }
-        resolve(res || { ok: false, error: "NO_RESPONSE" });
-      });
+      try {
+        chrome.runtime.sendMessage({ type, payload }, (res) => {
+          if (chrome.runtime.lastError) {
+            const msg = chrome.runtime.lastError.message || "";
+            if (msg.includes("Extension context invalidated")) {
+              contextInvalidated = true;
+              cleanupOnInvalidation();
+            }
+            resolve({ ok: false, error: msg });
+            return;
+          }
+          resolve(res || { ok: false, error: "NO_RESPONSE" });
+        });
+      } catch (e) {
+        contextInvalidated = true;
+        cleanupOnInvalidation();
+        resolve({ ok: false, error: "CONTEXT_INVALIDATED" });
+      }
     });
   }
 
@@ -106,7 +161,8 @@
       dialog.setState({
         enabled: state.enabled,
         sort: state.sort,
-        filters: state.filters
+        filters: state.filters,
+        hideHomeShorts: state.hideHomeShorts
       });
       dialog.setApiMissing(!state.apiKeyConfigured);
       await refreshQuotaText();
@@ -177,7 +233,7 @@
 
     if (!res || !res.ok) {
       if (res && res.error === "NO_API_KEY") {
-        ns.resultRenderer.renderGuide("API\u30AD\u30FC\u3092\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002", () => chrome.runtime.openOptionsPage());
+        ns.resultRenderer.renderGuide("API\u30AD\u30FC\u3092\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002", () => sendMessage("ytse:openOptions"));
         return false;
       }
       throw new Error(res && res.error ? res.error : "\u691C\u7D22\u5931\u6557");
@@ -236,6 +292,7 @@
   }
 
   async function runSearch(forceFetch = false) {
+    if (!isContextValid()) return;
     if (!state.enabled) {
       ns.resultRenderer.restoreNative();
       return;
@@ -249,6 +306,11 @@
       ns.resultRenderer.restoreNative();
       return;
     }
+
+    // Rate limiting
+    const now = Date.now();
+    if (!forceFetch && now - lastSearchTime < SEARCH_COOLDOWN) return;
+    lastSearchTime = now;
 
     if (state.query !== query) {
       state.query = query;
@@ -264,13 +326,16 @@
       try {
         ns.resultRenderer.renderGuide(
           "API\u30AD\u30FC\u3092\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002\u8A2D\u5B9A\u753B\u9762\u304B\u3089API\u30AD\u30FC\u3092\u5165\u529B\u3059\u308B\u3068\u3001\u62E1\u5F35\u691C\u7D22\u304C\u4F7F\u3048\u308B\u3088\u3046\u306B\u306A\u308A\u307E\u3059\u3002",
-          () => chrome.runtime.openOptionsPage()
+          () => sendMessage("ytse:openOptions")
         );
       } catch (_e) {
         ns.resultRenderer.restoreNative();
       }
       return;
     }
+
+    // Show loading indicator
+    ns.resultRenderer.renderLoading();
 
     const ok = await requestFirstPageIfNeeded(forceFetch);
     if (!ok) return;
@@ -286,23 +351,103 @@
     state.enabled = !!next.enabled;
     state.sort = Object.assign({}, next.sort);
     state.filters = Object.assign({}, next.filters);
+    state.hideHomeShorts = !!next.hideHomeShorts;
 
     const nextApiOrder = ns.sortManager.resolveApiOrder(state.sort);
     const nextLang = state.filters.japaneseOnly ? "ja" : "";
 
     updateBadge();
 
-    return storageSetLocal({ ytse_enabled: state.enabled }).then(async () => {
+    return storageSetLocal({
+      ytse_enabled: state.enabled,
+      ytse_hide_home_shorts: state.hideHomeShorts
+    }).then(async () => {
       if (!state.enabled) {
         ns.resultRenderer.restoreNative();
         return;
       }
       const force = prevApiOrder !== nextApiOrder || prevLang !== nextLang || !state.rawItems.length;
       await runSearch(force);
+      applyHomeVisibility();
     });
   }
 
+  function getChannelInfoFromCard(card) {
+    const browseId = card.getAttribute("data-ytse-browse-id");
+    if (browseId) {
+      const link = card.querySelector("yt-content-metadata-view-model a, ytd-channel-name a");
+      const title = link ? link.textContent.trim() : "";
+      return { channelId: browseId, channelTitle: title };
+    }
+    return null;
+  }
+
+  function applyHomeVisibility() {
+    document.querySelectorAll("ytd-rich-item-renderer[data-ytse-annotated]").forEach((card) => {
+      const browseId = card.getAttribute("data-ytse-browse-id");
+      const contentType = card.getAttribute("data-ytse-content-type");
+      const isBlocked = browseId && state.blockedSet.has(browseId);
+      const isHiddenShorts = state.hideHomeShorts && contentType === "shorts";
+      card.style.display = (isBlocked || isHiddenShorts) ? "none" : "";
+    });
+  }
+
+  async function injectHomeBlockButtons() {
+    if (!isContextValid()) return;
+    const cards = document.querySelectorAll("ytd-rich-item-renderer:not([ytse-block-done])");
+    if (!cards.length) return;
+
+    state.blockedSet = await ns.blockManager.getBlockedSet();
+
+    cards.forEach((card) => {
+      if (card.querySelector("ytd-ad-slot-renderer")) {
+        card.setAttribute("ytse-block-done", "1");
+        return;
+      }
+
+      const info = getChannelInfoFromCard(card);
+      if (!info) {
+        if (card.hasAttribute("data-ytse-annotated")) {
+          card.setAttribute("ytse-block-done", "1");
+        }
+        return;
+      }
+      card.setAttribute("ytse-block-done", "1");
+
+      const metaRow = card.querySelector("yt-content-metadata-view-model .yt-content-metadata-view-model__metadata-row");
+      const channelNameEl = metaRow || card.querySelector("ytd-channel-name");
+      if (!channelNameEl) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ytse-home-block-btn";
+      btn.textContent = state.blockedSet.has(info.channelId) ? "\u89E3\u9664" : "\u30D6\u30ED\u30C3\u30AF";
+      btn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          await ns.blockManager.toggle(info.channelId, info.channelTitle);
+          state.blockedSet = await ns.blockManager.getBlockedSet();
+          const blocked = state.blockedSet.has(info.channelId);
+          btn.textContent = blocked ? "\u89E3\u9664" : "\u30D6\u30ED\u30C3\u30AF";
+          if (ns.searchInterceptor.isSearchResults()) {
+            await renderResults();
+          } else {
+            applyHomeVisibility();
+          }
+        } catch (_) {
+          if (!isContextValid()) return;
+        }
+      });
+
+      channelNameEl.appendChild(btn);
+    });
+
+    applyHomeVisibility();
+  }
+
   async function refreshChannelBlockButton() {
+    if (!isContextValid()) return;
     if (!ns.searchInterceptor.isChannelPage()) return;
 
     const container = firstMatch(ns.selectors.channelActionCandidates || []);
@@ -340,7 +485,7 @@
 
   function setupDialog() {
     dialog = ns.createDialog({
-      onOpenOptions: () => chrome.runtime.openOptionsPage(),
+      onOpenOptions: () => sendMessage("ytse:openOptions"),
       onApply: async (next) => {
         try {
           await applyDialogState(next);
@@ -364,7 +509,8 @@
         const next = {
           enabled: state.enabled,
           sort: Object.assign({}, preset.state.sort || ns.sortManager.DEFAULT_SORT),
-          filters: Object.assign({}, preset.state.filters || ns.filterManager.DEFAULT_FILTERS)
+          filters: Object.assign({}, preset.state.filters || ns.filterManager.DEFAULT_FILTERS),
+          hideHomeShorts: preset.state.hideHomeShorts || false
         };
         dialog.setState(next);
         await applyDialogState(next);
@@ -377,8 +523,21 @@
   }
 
   async function onRouteChange() {
+    if (!isContextValid()) return;
+
     ensureFilterButton();
-    await refreshChannelBlockButton();
+
+    try {
+      await refreshChannelBlockButton();
+    } catch (_) {
+      if (!isContextValid()) return;
+    }
+
+    try {
+      await injectHomeBlockButtons();
+    } catch (_) {
+      if (!isContextValid()) return;
+    }
 
     if (!routeReady) {
       routeReady = true;
@@ -387,6 +546,7 @@
     try {
       await runSearch(false);
     } catch (e) {
+      if (!isContextValid()) return;
       console.error("[YTSE] fallback to native due to error:", e);
       ns.resultRenderer.restoreNative();
     }
@@ -394,8 +554,9 @@
 
   async function init() {
     try {
-      const enabledData = await storageGetLocal("ytse_enabled");
-      state.enabled = enabledData.ytse_enabled !== false;
+      const stored = await storageGetLocal(["ytse_enabled", "ytse_hide_home_shorts"]);
+      state.enabled = stored.ytse_enabled !== false;
+      state.hideHomeShorts = !!stored.ytse_hide_home_shorts;
       state.blockedSet = await ns.blockManager.getBlockedSet();
 
       setupDialog();
@@ -403,12 +564,17 @@
 
       ns.searchInterceptor.onNavigate(onRouteChange);
 
-      let mutationTimer = null;
-      const observer = new MutationObserver(() => {
+      observer = new MutationObserver(() => {
+        if (contextInvalidated) {
+          cleanupOnInvalidation();
+          return;
+        }
         if (mutationTimer) return;
         mutationTimer = setTimeout(() => {
           mutationTimer = null;
+          if (!isContextValid()) return;
           ensureFilterButton();
+          injectHomeBlockButtons().catch(() => {});
         }, 300);
       });
       observer.observe(document.documentElement, { childList: true, subtree: true });

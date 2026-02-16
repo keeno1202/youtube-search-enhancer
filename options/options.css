@@ -93,6 +93,15 @@ input[type="text"]:focus {
   margin-top: 12px;
 }
 
+.block-actions {
+  align-items: center;
+}
+
+.block-actions input[type="text"] {
+  flex: 1;
+  min-width: 120px;
+}
+
 button,
 .link-btn {
   font-family: Roboto, sans-serif;
@@ -105,6 +114,7 @@ button,
   padding: 8px 16px;
   cursor: pointer;
   transition: background 0.15s;
+  white-space: nowrap;
 }
 
 button:hover,
@@ -152,6 +162,20 @@ button:hover,
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px 12px;
+}
+
+.item .channel-link {
+  color: var(--fg);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.item .channel-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .item span {

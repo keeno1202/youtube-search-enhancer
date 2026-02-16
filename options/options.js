@@ -27,6 +27,9 @@
     return document.getElementById(id);
   }
 
+  let fullList = [];
+  let currentFilter = "";
+
   async function loadApiKey() {
     const d = await storageGet("local", API_KEY);
     el("apiKey").value = d[API_KEY] || "";
@@ -73,39 +76,117 @@
     await renderBlocked();
   }
 
-  async function renderBlocked() {
+  function renderFilteredList() {
     const wrap = el("blockedList");
     while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
 
-    const { list } = await getBlockedList();
-    if (!list.length) {
+    const filtered = currentFilter
+      ? fullList.filter((item) => {
+          const text = (item.channelTitle || item.channelId).toLowerCase();
+          return text.includes(currentFilter.toLowerCase());
+        })
+      : fullList;
+
+    el("blockCount").textContent = currentFilter
+      ? `${filtered.length} / ${fullList.length} 件表示中`
+      : `${fullList.length} 件`;
+
+    if (!filtered.length) {
       const p = document.createElement("p");
       p.className = "status";
-      p.textContent = "ブロック済みチャンネルはありません。";
+      p.textContent = currentFilter ? "検索に一致するチャンネルがありません。" : "ブロック済みチャンネルはありません。";
       wrap.appendChild(p);
       return;
     }
 
-    list.forEach((item) => {
+    filtered.forEach((item) => {
       const row = document.createElement("div");
       row.className = "item";
 
-      const name = document.createElement("span");
-      name.textContent = item.channelTitle || item.channelId;
+      const nameLink = document.createElement("a");
+      nameLink.className = "channel-link";
+      nameLink.href = `https://www.youtube.com/channel/${item.channelId}`;
+      nameLink.target = "_blank";
+      nameLink.rel = "noopener noreferrer";
+      nameLink.textContent = item.channelTitle || item.channelId;
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = "解除";
       btn.addEventListener("click", () => {
+        if (!confirm(`「${item.channelTitle || item.channelId}」のブロックを解除しますか？`)) return;
         removeBlocked(item.channelId).catch((e) => {
           console.error(e);
         });
       });
 
-      row.appendChild(name);
+      row.appendChild(nameLink);
       row.appendChild(btn);
       wrap.appendChild(row);
     });
+  }
+
+  async function renderBlocked() {
+    const { list } = await getBlockedList();
+    fullList = list;
+    renderFilteredList();
+  }
+
+  function exportBlockList() {
+    if (!fullList.length) {
+      alert("エクスポートするブロックリストがありません。");
+      return;
+    }
+    const data = JSON.stringify(fullList, null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ytse-blocklist-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importBlockList(file) {
+    try {
+      const text = await file.text();
+      const imported = JSON.parse(text);
+      if (!Array.isArray(imported)) {
+        alert("無効なファイル形式です。");
+        return;
+      }
+      const valid = imported.filter((x) => x && x.channelId);
+      if (!valid.length) {
+        alert("有効なブロックデータが含まれていません。");
+        return;
+      }
+
+      const { mode, list } = await getBlockedList();
+      const map = new Map(list.map((x) => [x.channelId, x]));
+      let added = 0;
+      valid.forEach((x) => {
+        if (!map.has(x.channelId)) {
+          added++;
+          map.set(x.channelId, {
+            channelId: String(x.channelId),
+            channelTitle: String(x.channelTitle || ""),
+            blockedAt: x.blockedAt || Date.now()
+          });
+        }
+      });
+
+      const merged = Array.from(map.values());
+      if (mode === "local") {
+        await storageSet("local", { [LOCAL_KEY]: merged });
+      } else {
+        await storageSet("sync", { [SYNC_KEY]: merged });
+      }
+
+      await renderBlocked();
+      alert(`インポート完了: ${added} 件追加（重複 ${valid.length - added} 件スキップ）`);
+    } catch (e) {
+      alert(`インポート失敗: ${e.message}`);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -122,6 +203,25 @@
       testApiKey().catch((e) => {
         el("apiStatus").textContent = `テスト失敗: ${String(e)}`;
       });
+    });
+
+    el("blockSearch").addEventListener("input", (e) => {
+      currentFilter = e.target.value.trim();
+      renderFilteredList();
+    });
+
+    el("exportBtn").addEventListener("click", exportBlockList);
+
+    el("importBtn").addEventListener("click", () => {
+      el("importFile").click();
+    });
+
+    el("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        importBlockList(file).catch(console.error);
+        e.target.value = "";
+      }
     });
   });
 })();

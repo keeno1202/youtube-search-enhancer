@@ -36,6 +36,13 @@
     <section class="card">
       <h2>ブロック済みチャンネル</h2>
       <p id="blockMode" class="status"></p>
+      <div class="row block-actions">
+        <input id="blockSearch" type="text" placeholder="チャンネル名で検索...">
+        <button id="exportBtn" type="button">エクスポート</button>
+        <button id="importBtn" type="button">インポート</button>
+        <input id="importFile" type="file" accept=".json" style="display:none">
+      </div>
+      <p id="blockCount" class="status"></p>
       <div id="blockedList" class="list"></div>
     </section>
   </main>

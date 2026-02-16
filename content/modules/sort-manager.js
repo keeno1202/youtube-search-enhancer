@@ -16,6 +16,11 @@ window.YTSE.sortManager = (() => {
     return !!sort && (sort.dateOrder !== "none" || sort.viewOrder !== "none");
   }
 
+  function safeTime(dateStr) {
+    const t = new Date(dateStr).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  }
+
   function applySort(items, sort) {
     const arr = Array.isArray(items) ? items.slice() : [];
     if (!sort) return arr;
@@ -29,10 +34,10 @@ window.YTSE.sortManager = (() => {
       comparators.push((a, b) => Number(a.viewCount || 0) - Number(b.viewCount || 0));
     }
     if (sort.dateOrder === "new") {
-      comparators.push((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+      comparators.push((a, b) => safeTime(b.publishedAt) - safeTime(a.publishedAt));
     }
     if (sort.dateOrder === "old") {
-      comparators.push((a, b) => new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime());
+      comparators.push((a, b) => safeTime(a.publishedAt) - safeTime(b.publishedAt));
     }
 
     if (!comparators.length) return arr;

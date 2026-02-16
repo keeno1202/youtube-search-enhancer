@@ -79,7 +79,7 @@ function parseDurationToSeconds(iso) {
   return h * 3600 + min * 60 + sec;
 }
 
-function normalizeVideoItem(searchItem, detail) {
+function normalizeVideoItem(searchItem, detail, channelStats) {
   const id = (searchItem.id && searchItem.id.videoId) || detail.id;
   const snippet = detail.snippet || searchItem.snippet || {};
   const stats = detail.statistics || {};
@@ -93,15 +93,20 @@ function normalizeVideoItem(searchItem, detail) {
     ? `https://www.youtube.com/shorts/${id}`
     : `https://www.youtube.com/watch?v=${id}`;
 
+  const chId = snippet.channelId || "";
+  const chStats = (channelStats && chId) ? channelStats.get(chId) : null;
+
   return {
     videoId: id,
     title: snippet.title || "",
     description: snippet.description || "",
-    channelId: snippet.channelId || "",
+    channelId: chId,
     channelTitle: snippet.channelTitle || "",
     publishedAt: snippet.publishedAt || "",
     thumbnailUrl: thumb.url || "",
     viewCount: Number(stats.viewCount || 0),
+    subscriberCount: chStats ? Number(chStats.subscriberCount || 0) : -1,
+    hiddenSubscriberCount: chStats ? !!chStats.hiddenSubscriberCount : false,
     durationISO,
     durationSec,
     url,
@@ -178,11 +183,29 @@ async function fetchSearchPage(payload, apiKey) {
   const detailMap = new Map();
   (videosData.items || []).forEach((v) => detailMap.set(v.id, v));
 
+  const channelIds = new Set();
+  (videosData.items || []).forEach((v) => {
+    if (v.snippet && v.snippet.channelId) channelIds.add(v.snippet.channelId);
+  });
+
+  const channelStatsMap = new Map();
+  if (channelIds.size > 0) {
+    const channelsData = await ytFetch(
+      "channels",
+      { part: "statistics", id: Array.from(channelIds).join(","), maxResults: 50 },
+      apiKey
+    );
+    await addQuota(1);
+    (channelsData.items || []).forEach((ch) => {
+      channelStatsMap.set(ch.id, ch.statistics || {});
+    });
+  }
+
   const items = [];
   (searchData.items || []).forEach((s) => {
     const id = s && s.id && s.id.videoId;
     if (!id || !detailMap.has(id)) return;
-    items.push(normalizeVideoItem(s, detailMap.get(id)));
+    items.push(normalizeVideoItem(s, detailMap.get(id), channelStatsMap));
   });
 
   return { items, nextPageToken: searchData.nextPageToken || null };
@@ -200,6 +223,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     try {
       if (!msg || !msg.type) {
         sendResponse({ ok: false, error: "INVALID_MESSAGE" });
+        return;
+      }
+
+      if (msg.type === "ytse:openOptions") {
+        chrome.runtime.openOptionsPage();
+        sendResponse({ ok: true });
         return;
       }
 
