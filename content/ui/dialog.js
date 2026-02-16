@@ -29,8 +29,10 @@ window.YTSE.createDialog = function createDialog(handlers) {
 
   const defaults = {
     enabled: true,
-    sort: { dateOrder: "none", viewOrder: "none" },
-    filters: Object.assign({}, window.YTSE.filterManager.DEFAULT_FILTERS)
+    autoApply: false,
+    sort: { dateOrder: "none", viewOrder: "none", sortPriority: "views" },
+    filters: Object.assign({}, window.YTSE.filterManager.DEFAULT_FILTERS),
+    hideHomeShorts: false
   };
 
   // === Overlay & Panel ===
@@ -148,7 +150,43 @@ window.YTSE.createDialog = function createDialog(handlers) {
     { value: "high", label: "\u591A\u3044\u9806" },
     { value: "low", label: "\u5C11\u306A\u3044\u9806" }
   ]);
-  body.appendChild(makeRow2(dateSort.field, viewSort.field));
+  body.appendChild(makeRow2(viewSort.field, dateSort.field));
+
+  // === Sort Priority Toggle ===
+  var sortPriority = "views";
+  var priorityRow = document.createElement("div");
+  priorityRow.className = "ytse-sort-priority";
+  priorityRow.style.display = "none";
+  var priorityBtn = document.createElement("button");
+  priorityBtn.type = "button";
+  priorityBtn.className = "ytse-priority-btn";
+  function updatePriorityLabel() {
+    priorityBtn.textContent = sortPriority === "views"
+      ? "\u518D\u751F\u6570\u512A\u5148 \u2194 \u6295\u7A3F\u65E5\u512A\u5148"
+      : "\u6295\u7A3F\u65E5\u512A\u5148 \u2194 \u518D\u751F\u6570\u512A\u5148";
+    var bothActive = dateSort.select.value !== "none" && viewSort.select.value !== "none";
+    viewSort.select.classList.toggle("ytse-sort-active", bothActive && sortPriority === "views");
+    dateSort.select.classList.toggle("ytse-sort-active", bothActive && sortPriority === "date");
+  }
+  updatePriorityLabel();
+  priorityBtn.addEventListener("click", function () {
+    sortPriority = sortPriority === "views" ? "date" : "views";
+    updatePriorityLabel();
+  });
+  priorityRow.appendChild(priorityBtn);
+  body.appendChild(priorityRow);
+
+  function updatePriorityVisibility() {
+    var bothActive = dateSort.select.value !== "none" && viewSort.select.value !== "none";
+    priorityRow.style.display = bothActive ? "" : "none";
+    if (bothActive) {
+      dateSort.select.blur();
+      viewSort.select.blur();
+    }
+    updatePriorityLabel();
+  }
+  dateSort.select.addEventListener("change", updatePriorityVisibility);
+  viewSort.select.addEventListener("change", updatePriorityVisibility);
 
   // === Filter Section ===
   body.appendChild(makeSectionLabel("\u30D5\u30A3\u30EB\u30BF\u30FC"));
@@ -211,35 +249,13 @@ window.YTSE.createDialog = function createDialog(handlers) {
     viewsPresetSelect.appendChild(op);
   });
 
+  const viewsSlider = window.YTSE.ui.createDualSlider({
+    label: "\u518D\u751F\u6570",
+    min: 0, max: 2000000, step: 1000, unit: "\u56DE", scale: "log"
+  });
   const viewsCustom = document.createElement("div");
   viewsCustom.className = "ytse-custom-range";
-  const viewsRow = document.createElement("div");
-  viewsRow.className = "ytse-range-row";
-  const viewsMinInput = document.createElement("input");
-  viewsMinInput.type = "text";
-  viewsMinInput.inputMode = "numeric";
-  viewsMinInput.pattern = "[0-9]*";
-  viewsMinInput.placeholder = "\u6700\u5C0F";
-  const viewsMinUnitLabel = document.createElement("span");
-  viewsMinUnitLabel.className = "ytse-range-unit";
-  viewsMinUnitLabel.textContent = "\u56DE";
-  const viewsSep = document.createElement("span");
-  viewsSep.className = "ytse-range-sep";
-  viewsSep.textContent = "\u301C";
-  const viewsMaxInput = document.createElement("input");
-  viewsMaxInput.type = "text";
-  viewsMaxInput.inputMode = "numeric";
-  viewsMaxInput.pattern = "[0-9]*";
-  viewsMaxInput.placeholder = "\u6700\u5927";
-  const viewsMaxUnitLabel = document.createElement("span");
-  viewsMaxUnitLabel.className = "ytse-range-unit";
-  viewsMaxUnitLabel.textContent = "\u56DE";
-  viewsRow.appendChild(viewsMinInput);
-  viewsRow.appendChild(viewsMinUnitLabel);
-  viewsRow.appendChild(viewsSep);
-  viewsRow.appendChild(viewsMaxInput);
-  viewsRow.appendChild(viewsMaxUnitLabel);
-  viewsCustom.appendChild(viewsRow);
+  viewsCustom.appendChild(viewsSlider.root);
 
   viewsPresetSelect.addEventListener("change", function () {
     viewsCustom.classList.toggle("ytse-visible", viewsPresetSelect.value === "custom");
@@ -263,35 +279,13 @@ window.YTSE.createDialog = function createDialog(handlers) {
     durationPresetSelect.appendChild(op);
   });
 
+  const durationSlider = window.YTSE.ui.createDualSlider({
+    label: "\u52D5\u753B\u306E\u9577\u3055",
+    min: 0, max: 180, step: 1, unit: "\u5206"
+  });
   const durationCustom = document.createElement("div");
   durationCustom.className = "ytse-custom-range";
-  const durationRow = document.createElement("div");
-  durationRow.className = "ytse-range-row";
-  const durationMinInput = document.createElement("input");
-  durationMinInput.type = "text";
-  durationMinInput.inputMode = "numeric";
-  durationMinInput.pattern = "[0-9]*";
-  durationMinInput.placeholder = "\u6700\u5C0F";
-  const durationMinUnitLabel = document.createElement("span");
-  durationMinUnitLabel.className = "ytse-range-unit";
-  durationMinUnitLabel.textContent = "\u5206";
-  const durationSep = document.createElement("span");
-  durationSep.className = "ytse-range-sep";
-  durationSep.textContent = "\u301C";
-  const durationMaxInput = document.createElement("input");
-  durationMaxInput.type = "text";
-  durationMaxInput.inputMode = "numeric";
-  durationMaxInput.pattern = "[0-9]*";
-  durationMaxInput.placeholder = "\u6700\u5927";
-  const durationMaxUnitLabel = document.createElement("span");
-  durationMaxUnitLabel.className = "ytse-range-unit";
-  durationMaxUnitLabel.textContent = "\u5206";
-  durationRow.appendChild(durationMinInput);
-  durationRow.appendChild(durationMinUnitLabel);
-  durationRow.appendChild(durationSep);
-  durationRow.appendChild(durationMaxInput);
-  durationRow.appendChild(durationMaxUnitLabel);
-  durationCustom.appendChild(durationRow);
+  durationCustom.appendChild(durationSlider.root);
 
   durationPresetSelect.addEventListener("change", function () {
     durationCustom.classList.toggle("ytse-visible", durationPresetSelect.value === "custom");
@@ -323,35 +317,13 @@ window.YTSE.createDialog = function createDialog(handlers) {
     subscriberPresetSelect.appendChild(op);
   });
 
+  const subscriberSlider = window.YTSE.ui.createDualSlider({
+    label: "\u767B\u9332\u8005\u6570",
+    min: 0, max: 2000000, step: 1000, unit: "\u4EBA", scale: "log"
+  });
   const subscriberCustom = document.createElement("div");
   subscriberCustom.className = "ytse-custom-range";
-  const subRow = document.createElement("div");
-  subRow.className = "ytse-range-row";
-  const subMinInput = document.createElement("input");
-  subMinInput.type = "text";
-  subMinInput.inputMode = "numeric";
-  subMinInput.pattern = "[0-9]*";
-  subMinInput.placeholder = "\u6700\u5C0F";
-  const subMinUnitLabel = document.createElement("span");
-  subMinUnitLabel.className = "ytse-range-unit";
-  subMinUnitLabel.textContent = "\u4EBA";
-  const subSep = document.createElement("span");
-  subSep.className = "ytse-range-sep";
-  subSep.textContent = "\u301C";
-  const subMaxInput = document.createElement("input");
-  subMaxInput.type = "text";
-  subMaxInput.inputMode = "numeric";
-  subMaxInput.pattern = "[0-9]*";
-  subMaxInput.placeholder = "\u6700\u5927";
-  const subMaxUnitLabel = document.createElement("span");
-  subMaxUnitLabel.className = "ytse-range-unit";
-  subMaxUnitLabel.textContent = "\u4EBA";
-  subRow.appendChild(subMinInput);
-  subRow.appendChild(subMinUnitLabel);
-  subRow.appendChild(subSep);
-  subRow.appendChild(subMaxInput);
-  subRow.appendChild(subMaxUnitLabel);
-  subscriberCustom.appendChild(subRow);
+  subscriberCustom.appendChild(subscriberSlider.root);
 
   subscriberPresetSelect.addEventListener("change", function () {
     subscriberCustom.classList.toggle("ytse-visible", subscriberPresetSelect.value === "custom");
@@ -440,8 +412,25 @@ window.YTSE.createDialog = function createDialog(handlers) {
 
   document.body.appendChild(overlay);
 
+  var _draggingSlider = false;
+  function onThumbDragStart(e) {
+    var target = e.target;
+    if (target && target.classList && target.classList.contains("ytse-ds-thumb")) {
+      _draggingSlider = true;
+      var onUp = function () {
+        setTimeout(function () { _draggingSlider = false; }, 0);
+        document.removeEventListener("mouseup", onUp);
+        document.removeEventListener("touchend", onUp);
+      };
+      document.addEventListener("mouseup", onUp);
+      document.addEventListener("touchend", onUp);
+    }
+  }
+  panel.addEventListener("mousedown", onThumbDragStart, true);
+  panel.addEventListener("touchstart", onThumbDragStart, true);
+
   overlay.addEventListener("click", function (e) {
-    if (e.target === overlay) close();
+    if (e.target === overlay && !_draggingSlider) close();
   });
 
   document.addEventListener("keydown", function (e) {
@@ -489,7 +478,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
   function getSubscriberValues() {
     var preset = subscriberPresetSelect.value;
     if (preset === "custom") {
-      return { min: subMinInput.value.trim(), max: subMaxInput.value.trim() };
+      return subscriberSlider.getValue();
     }
     for (var i = 0; i < SUBSCRIBER_PRESETS.length; i++) {
       if (SUBSCRIBER_PRESETS[i].value === preset) {
@@ -503,12 +492,8 @@ window.YTSE.createDialog = function createDialog(handlers) {
   function getViewsValues() {
     var preset = viewsPresetSelect.value;
     if (preset === "custom") {
-      return {
-        min: viewsMinInput.value.trim(),
-        max: viewsMaxInput.value.trim(),
-        minUnit: "count",
-        maxUnit: "count"
-      };
+      var sv = viewsSlider.getValue();
+      return { min: sv.min, max: sv.max, minUnit: "count", maxUnit: "count" };
     }
     for (var i = 0; i < VIEWS_PRESETS.length; i++) {
       if (VIEWS_PRESETS[i].value === preset) {
@@ -522,7 +507,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
   function getDurationValues() {
     var preset = durationPresetSelect.value;
     if (preset === "custom") {
-      return { min: durationMinInput.value.trim(), max: durationMaxInput.value.trim() };
+      return durationSlider.getValue();
     }
     for (var i = 0; i < DURATION_PRESETS.length; i++) {
       if (DURATION_PRESETS[i].value === preset) {
@@ -544,7 +529,8 @@ window.YTSE.createDialog = function createDialog(handlers) {
       autoApply: autoApplyToggle.getValue(),
       sort: {
         dateOrder: dateSort.select.value,
-        viewOrder: viewSort.select.value
+        viewOrder: viewSort.select.value,
+        sortPriority: sortPriority
       },
       filters: {
         viewsMin: vr.min,
@@ -572,14 +558,19 @@ window.YTSE.createDialog = function createDialog(handlers) {
     autoApplyToggle.setValue(!!s.autoApply);
     dateSort.select.value = s.sort.dateOrder || "none";
     viewSort.select.value = s.sort.viewOrder || "none";
+    sortPriority = s.sort.sortPriority || "views";
+    updatePriorityLabel();
+    updatePriorityVisibility();
 
     // Views preset
     var vp = findViewsPreset(s.filters);
     viewsPresetSelect.value = vp;
     viewsCustom.classList.toggle("ytse-visible", vp === "custom");
     if (vp === "custom") {
-      viewsMinInput.value = toCountValue(s.filters.viewsMin, s.filters.viewsMinUnit) || "";
-      viewsMaxInput.value = toCountValue(s.filters.viewsMax, s.filters.viewsMaxUnit) || "";
+      viewsSlider.setValue({
+        min: toCountValue(s.filters.viewsMin, s.filters.viewsMinUnit),
+        max: toCountValue(s.filters.viewsMax, s.filters.viewsMaxUnit)
+      });
     }
 
     uploadDate.select.value = s.filters.uploadDate || "none";
@@ -596,8 +587,10 @@ window.YTSE.createDialog = function createDialog(handlers) {
     durationPresetSelect.value = dp;
     durationCustom.classList.toggle("ytse-visible", dp === "custom");
     if (dp === "custom") {
-      durationMinInput.value = s.filters.durationMin || "";
-      durationMaxInput.value = s.filters.durationMax || "";
+      durationSlider.setValue({
+        min: s.filters.durationMin,
+        max: s.filters.durationMax
+      });
     }
 
     // Subscriber preset
@@ -605,8 +598,10 @@ window.YTSE.createDialog = function createDialog(handlers) {
     subscriberPresetSelect.value = sp;
     subscriberCustom.classList.toggle("ytse-visible", sp === "custom");
     if (sp === "custom") {
-      subMinInput.value = s.filters.subscriberMin || "";
-      subMaxInput.value = s.filters.subscriberMax || "";
+      subscriberSlider.setValue({
+        min: s.filters.subscriberMin,
+        max: s.filters.subscriberMax
+      });
     }
 
     jpToggle.setValue(!!s.filters.japaneseOnly);

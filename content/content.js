@@ -525,6 +525,7 @@
         if (!preset || !preset.state) return;
         const next = {
           enabled: state.enabled,
+          autoApply: state.autoApply,
           sort: Object.assign({}, preset.state.sort || ns.sortManager.DEFAULT_SORT),
           filters: Object.assign({}, preset.state.filters || ns.filterManager.DEFAULT_FILTERS),
           hideHomeShorts: preset.state.hideHomeShorts || false

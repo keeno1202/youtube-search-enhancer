@@ -39,6 +39,7 @@
         "content/modules/result-renderer.js",
         "content/modules/search-interceptor.js",
         "content/ui/components/range-input.js",
+        "content/ui/components/dual-slider.js",
         "content/ui/components/toggle-switch.js",
         "content/ui/components/preset-list.js",
         "content/ui/dialog.js",

@@ -3,12 +3,20 @@ window.YTSE = window.YTSE || {};
 window.YTSE.sortManager = (() => {
   const DEFAULT_SORT = {
     dateOrder: "none",
-    viewOrder: "none"
+    viewOrder: "none",
+    sortPriority: "views"
   };
 
   function resolveApiOrder(sort) {
-    if (sort && sort.viewOrder === "high") return "viewCount";
-    if (sort && sort.dateOrder === "new") return "date";
+    if (!sort) return "relevance";
+    var datePri = sort.sortPriority === "date";
+    if (datePri) {
+      if (sort.dateOrder === "new") return "date";
+      if (sort.viewOrder === "high") return "viewCount";
+    } else {
+      if (sort.viewOrder === "high") return "viewCount";
+      if (sort.dateOrder === "new") return "date";
+    }
     return "relevance";
   }
 
@@ -27,17 +35,27 @@ window.YTSE.sortManager = (() => {
 
     const comparators = [];
 
-    if (sort.viewOrder === "high") {
-      comparators.push((a, b) => Number(b.viewCount || 0) - Number(a.viewCount || 0));
+    function addViewComp() {
+      if (sort.viewOrder === "high") {
+        comparators.push((a, b) => Number(b.viewCount || 0) - Number(a.viewCount || 0));
+      } else if (sort.viewOrder === "low") {
+        comparators.push((a, b) => Number(a.viewCount || 0) - Number(b.viewCount || 0));
+      }
     }
-    if (sort.viewOrder === "low") {
-      comparators.push((a, b) => Number(a.viewCount || 0) - Number(b.viewCount || 0));
+    function addDateComp() {
+      if (sort.dateOrder === "new") {
+        comparators.push((a, b) => safeTime(b.publishedAt) - safeTime(a.publishedAt));
+      } else if (sort.dateOrder === "old") {
+        comparators.push((a, b) => safeTime(a.publishedAt) - safeTime(b.publishedAt));
+      }
     }
-    if (sort.dateOrder === "new") {
-      comparators.push((a, b) => safeTime(b.publishedAt) - safeTime(a.publishedAt));
-    }
-    if (sort.dateOrder === "old") {
-      comparators.push((a, b) => safeTime(a.publishedAt) - safeTime(b.publishedAt));
+
+    if (sort.sortPriority === "date") {
+      addDateComp();
+      addViewComp();
+    } else {
+      addViewComp();
+      addDateComp();
     }
 
     if (!comparators.length) return arr;

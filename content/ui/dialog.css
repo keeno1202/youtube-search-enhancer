@@ -159,6 +159,34 @@
   align-items: start;
 }
 
+/* === Sort Priority Toggle === */
+.ytse-sort-priority {
+  display: flex;
+  justify-content: center;
+  margin-top: -6px;
+}
+
+.ytse-priority-btn {
+  border: 1px solid var(--ytse-border);
+  background: var(--ytse-btn-bg);
+  color: var(--ytse-muted);
+  border-radius: 14px;
+  padding: 4px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ytse-priority-btn:hover {
+  background: var(--ytse-border);
+  color: var(--ytse-btn-fg);
+}
+
+.ytse-dialog-panel select.ytse-sort-active {
+  border-color: var(--ytse-accent);
+  box-shadow: 0 0 0 1px var(--ytse-accent);
+}
+
 /* === Custom Range (hidden by default) === */
 .ytse-custom-range {
   display: none;
@@ -285,6 +313,76 @@ html[dark] .ytse-dialog-panel select {
   font-family: Roboto, sans-serif;
   cursor: pointer;
   font-size: 13px;
+}
+
+/* === Dual-Handle Slider === */
+.ytse-dual-slider {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ytse-ds-track {
+  position: relative;
+  height: 6px;
+  background: var(--ytse-border);
+  border-radius: 3px;
+  cursor: pointer;
+  margin: 8px 9px;
+}
+
+.ytse-ds-fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: var(--ytse-accent);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.ytse-ds-thumb {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  background: var(--ytse-bg);
+  border: 2px solid var(--ytse-accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  z-index: 1;
+  transition: box-shadow 0.15s;
+}
+
+.ytse-ds-thumb:hover,
+.ytse-ds-thumb:focus-visible {
+  box-shadow: 0 0 0 4px rgba(6, 95, 212, 0.15);
+  outline: none;
+}
+
+html[dark] .ytse-ds-thumb:hover,
+html[dark] .ytse-ds-thumb:focus-visible {
+  box-shadow: 0 0 0 4px rgba(62, 166, 255, 0.2);
+}
+
+.ytse-ds-thumb.ytse-ds-active {
+  cursor: grabbing;
+  box-shadow: 0 0 0 6px rgba(6, 95, 212, 0.2);
+}
+
+html[dark] .ytse-ds-thumb.ytse-ds-active {
+  box-shadow: 0 0 0 6px rgba(62, 166, 255, 0.25);
+}
+
+.ytse-ds-inputs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ytse-ds-inputs input[type="text"] {
+  width: 100px;
+  flex: none;
 }
 
 /* === Toggle Switch (Material Design) === */
