@@ -1,0 +1,162 @@
+window.YTSE = window.YTSE || {};
+
+window.YTSE.filterManager = (() => {
+  const JP_RE = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/;
+  const VIEW_MULTIPLIERS = {
+    count: 1,
+    man: 10000,
+    oku: 100000000
+  };
+
+  const DEFAULT_FILTERS = {
+    viewsMin: "",
+    viewsMinUnit: "count",
+    viewsMax: "",
+    viewsMaxUnit: "count",
+    uploadDate: "none",
+    videoType: "all",
+    durationMin: "",
+    durationMax: "",
+    japaneseOnly: false,
+    excludeKeywords: ""
+  };
+
+  function parseNum(value) {
+    if (value === "" || value === null || value === undefined) return null;
+    const n = Number(String(value).replace(/[^\d]/g, ""));
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function toViewCount(value, unit) {
+    const n = parseNum(value);
+    if (n === null) return null;
+    return n * (VIEW_MULTIPLIERS[unit] || 1);
+  }
+
+  function splitKeywords(v) {
+    return String(v || "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((x) => x.toLowerCase());
+  }
+
+  function matchUploadDate(publishedAt, mode) {
+    if (!mode || mode === "none") return true;
+    const p = new Date(publishedAt);
+    if (Number.isNaN(p.getTime())) return false;
+    const now = new Date();
+
+    if (mode === "today") {
+      return p.getFullYear() === now.getFullYear() &&
+        p.getMonth() === now.getMonth() &&
+        p.getDate() === now.getDate();
+    }
+
+    if (mode === "thisWeek") {
+      const d = new Date(now);
+      const day = d.getDay();
+      const diff = day === 0 ? 6 : day - 1;
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - diff);
+      return p >= d;
+    }
+
+    if (mode === "thisMonth") {
+      return p.getFullYear() === now.getFullYear() && p.getMonth() === now.getMonth();
+    }
+
+    if (mode === "thisYear") {
+      return p.getFullYear() === now.getFullYear();
+    }
+
+    const ms = {
+      within1w: 7 * 24 * 60 * 60 * 1000,
+      within1m: 30 * 24 * 60 * 60 * 1000,
+      within3m: 90 * 24 * 60 * 60 * 1000,
+      within6m: 180 * 24 * 60 * 60 * 1000,
+      within1y: 365 * 24 * 60 * 60 * 1000
+    }[mode];
+
+    if (!ms) return true;
+    return p.getTime() >= now.getTime() - ms;
+  }
+
+  function validate(filters) {
+    const errors = [];
+    const vMin = toViewCount(filters.viewsMin, filters.viewsMinUnit);
+    const vMax = toViewCount(filters.viewsMax, filters.viewsMaxUnit);
+    const dMin = parseNum(filters.durationMin);
+    const dMax = parseNum(filters.durationMax);
+
+    if (vMin !== null && vMax !== null && vMax <= vMin) {
+      errors.push("再生数: 最大値は最小値より大きくしてください。");
+    }
+    if (dMin !== null && dMax !== null && dMax <= dMin) {
+      errors.push("動画の長さ: 最大値は最小値より大きくしてください。");
+    }
+    return errors;
+  }
+
+  function hasActiveFilters(filters) {
+    const f = filters || DEFAULT_FILTERS;
+    return (
+      f.viewsMin !== "" ||
+      f.viewsMax !== "" ||
+      f.uploadDate !== "none" ||
+      f.videoType !== "all" ||
+      f.durationMin !== "" ||
+      f.durationMax !== "" ||
+      !!f.japaneseOnly ||
+      String(f.excludeKeywords || "").trim() !== ""
+    );
+  }
+
+  function applyFilters(items, filters, blockedSet) {
+    const f = Object.assign({}, DEFAULT_FILTERS, filters || {});
+    const vMin = toViewCount(f.viewsMin, f.viewsMinUnit);
+    const vMax = toViewCount(f.viewsMax, f.viewsMaxUnit);
+    const dMin = parseNum(f.durationMin);
+    const dMax = parseNum(f.durationMax);
+    const keywords = splitKeywords(f.excludeKeywords);
+    const blocked = blockedSet || new Set();
+
+    return (items || []).filter((item) => {
+      if (!item) return false;
+      if (blocked.has(item.channelId)) return false;
+
+      const views = Number(item.viewCount || 0);
+      if (vMin !== null && views < vMin) return false;
+      if (vMax !== null && views > vMax) return false;
+
+      if (!matchUploadDate(item.publishedAt, f.uploadDate)) return false;
+
+      const isShort = item.url && item.url.includes("/shorts/");
+      if (f.videoType === "shorts" && !isShort) return false;
+      if (f.videoType === "regular" && isShort) return false;
+
+      const durationMinVal = Number(dMin);
+      const durationMaxVal = Number(dMax);
+      const duration = Number(item.durationSec || 0) / 60;
+      if (!Number.isNaN(durationMinVal) && f.durationMin !== "" && duration < durationMinVal) return false;
+      if (!Number.isNaN(durationMaxVal) && f.durationMax !== "" && duration > durationMaxVal) return false;
+
+      if (f.japaneseOnly && !JP_RE.test(String(item.title || ""))) return false;
+
+      if (keywords.length) {
+        const t = String(item.title || "").toLowerCase();
+        const c = String(item.channelTitle || "").toLowerCase();
+        if (keywords.some((k) => t.includes(k) || c.includes(k))) return false;
+      }
+
+      return true;
+    });
+  }
+
+  return {
+    DEFAULT_FILTERS,
+    validate,
+    hasActiveFilters,
+    applyFilters
+  };
+})();

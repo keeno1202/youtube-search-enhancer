@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Search Enhancer",
+  "description": "YouTube search sorting/filtering/blocking enhancer",
+  "version": "1.0.0",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://www.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "options_page": "options/options.html",
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "run_at": "document_idle",
+      "css": ["content/content.css", "content/ui/dialog.css"],
+      "js": [
+        "content/selectors.js",
+        "content/modules/cache-manager.js",
+        "content/modules/sort-manager.js",
+        "content/modules/filter-manager.js",
+        "content/modules/block-manager.js",
+        "content/modules/preset-manager.js",
+        "content/modules/quota-tracker.js",
+        "content/modules/result-renderer.js",
+        "content/modules/search-interceptor.js",
+        "content/ui/components/range-input.js",
+        "content/ui/components/toggle-switch.js",
+        "content/ui/components/preset-list.js",
+        "content/ui/dialog.js",
+        "content/content.js"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>YouTube Search Enhancer - 設定</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="wrap">
+    <h1>YouTube Search Enhancer</h1>
+
+    <section class="card">
+      <h2>APIキー設定</h2>
+      <p class="desc">YouTube Data API v3 の API キーを入力してください。</p>
+      <label for="apiKey">APIキー</label>
+      <input id="apiKey" type="text" autocomplete="off" spellcheck="false">
+      <div class="row">
+        <button id="saveBtn" type="button">保存</button>
+        <button id="testBtn" type="button">テスト</button>
+        <a class="link-btn" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud Console を開く</a>
+      </div>
+      <p id="apiStatus" class="status"></p>
+      <details class="guide">
+        <summary>APIキーの取得手順</summary>
+        <ol>
+          <li>上のリンクから Google Cloud Console を開く</li>
+          <li>プロジェクトを作成（または既存のプロジェクトを選択）</li>
+          <li>「APIとサービス」→「ライブラリ」から「YouTube Data API v3」を有効化</li>
+          <li>「認証情報」→「認証情報を作成」→「APIキー」を選択</li>
+          <li>作成されたAPIキーをコピーして上の入力欄に貼り付け</li>
+        </ol>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>ブロック済みチャンネル</h2>
+      <p id="blockMode" class="status"></p>
+      <div id="blockedList" class="list"></div>
+    </section>
+  </main>
+
+  <script src="options.js"></script>
+</body>
+</html>
