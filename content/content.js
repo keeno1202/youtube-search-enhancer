@@ -123,10 +123,8 @@
     return Array.from(map.values());
   }
 
-  async function refreshQuotaText() {
-    if (!dialog) return;
-    const q = await ns.quotaTracker.fetchQuota();
-    dialog.setQuota(ns.quotaTracker.format(q));
+  function showRateLimitError(flag) {
+    if (dialog) dialog.setRateLimitError(!!flag);
   }
 
   function updateBadge() {
@@ -168,7 +166,6 @@
         hideHomeShorts: state.hideHomeShorts
       });
       dialog.setApiMissing(!state.apiKeyConfigured);
-      await refreshQuotaText();
       dialog.open();
     });
 
@@ -193,7 +190,6 @@
       onLoadMore: handleLoadMore,
       hasMore: !!state.nextPageToken
     });
-    await refreshQuotaText();
     updateBadge();
   }
 
@@ -241,8 +237,15 @@
         ns.resultRenderer.renderGuide("API\u30AD\u30FC\u3092\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002", () => sendMessage("ytse:openOptions"));
         return false;
       }
-      throw new Error(res && res.error ? res.error : "\u691C\u7D22\u5931\u6557");
+      var errMsg = res && res.error ? res.error : "";
+      if (/quota|rateLimitExceeded/i.test(errMsg)) {
+        showRateLimitError(true);
+        ns.resultRenderer.restoreNative();
+        return false;
+      }
+      throw new Error(errMsg || "\u691C\u7D22\u5931\u6557");
     }
+    showRateLimitError(false);
 
     state.rawItems = dedupe(res.data.items || []);
     state.nextPageToken = res.data.nextPageToken || null;

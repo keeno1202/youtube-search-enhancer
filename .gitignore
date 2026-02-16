@@ -28,9 +28,3 @@ desktop.ini
 
 # Logs
 *.log
-
-# Test files
-.test-profile/
-.test-screenshots/
-test-extension.js
-open-browser.js

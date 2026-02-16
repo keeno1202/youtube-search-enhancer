@@ -35,7 +35,6 @@
         "content/modules/filter-manager.js",
         "content/modules/block-manager.js",
         "content/modules/preset-manager.js",
-        "content/modules/quota-tracker.js",
         "content/modules/result-renderer.js",
         "content/modules/search-interceptor.js",
         "content/ui/components/range-input.js",

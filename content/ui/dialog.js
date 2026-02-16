@@ -152,6 +152,20 @@ window.YTSE.createDialog = function createDialog(handlers) {
   ]);
   body.appendChild(makeRow2(viewSort.field, dateSort.field));
 
+  // === Sort Limitation Notice ===
+  var sortNotice = document.createElement("p");
+  sortNotice.className = "ytse-sort-notice";
+  sortNotice.textContent = "\u203B \u53D6\u5F97\u6E08\u307F\u7D50\u679C\u5185\u3067\u306E\u4E26\u3073\u66FF\u3048\u3067\u3059";
+  sortNotice.style.display = "none";
+  body.appendChild(sortNotice);
+
+  function updateSortNotice() {
+    var needsNotice = viewSort.select.value === "low" || dateSort.select.value === "old";
+    sortNotice.style.display = needsNotice ? "" : "none";
+  }
+  viewSort.select.addEventListener("change", updateSortNotice);
+  dateSort.select.addEventListener("change", updateSortNotice);
+
   // === Sort Priority Toggle ===
   var sortPriority = "views";
   var priorityRow = document.createElement("div");
@@ -395,7 +409,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
   const footer = document.createElement("footer");
   footer.className = "ytse-dialog-footer";
   const quotaText = document.createElement("span");
-  quotaText.textContent = "\u672C\u65E5\u306E\u4F7F\u7528\u91CF: 0 / 10,000";
+  quotaText.textContent = "";
   const actionRow = document.createElement("div");
   actionRow.className = "ytse-actions";
   const resetBtn = document.createElement("button");
@@ -614,8 +628,14 @@ window.YTSE.createDialog = function createDialog(handlers) {
     presetList.setPresets(presets || []);
   }
 
-  function setQuota(text) {
-    quotaText.textContent = text;
+  function setRateLimitError(flag) {
+    if (flag) {
+      quotaText.textContent = "\u30EC\u30FC\u30C8\u30EA\u30DF\u30C3\u30C8\u306B\u9054\u3057\u307E\u3057\u305F\u3002\u3057\u3070\u3089\u304F\u3057\u3066\u304B\u3089\u518D\u5EA6\u304A\u8A66\u3057\u304F\u3060\u3055\u3044\u3002";
+      quotaText.style.color = "#ff4e45";
+    } else {
+      quotaText.textContent = "";
+      quotaText.style.color = "";
+    }
   }
 
   function setApiMissing(flag) {
@@ -666,7 +686,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
     getState: getState,
     setState: setState,
     setPresets: setPresets,
-    setQuota: setQuota,
+    setRateLimitError: setRateLimitError,
     setApiMissing: setApiMissing
   };
 };
