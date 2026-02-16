@@ -14,9 +14,13 @@ window.YTSE.filterManager = (() => {
     viewsMax: "",
     viewsMaxUnit: "count",
     uploadDate: "none",
+    dateFrom: "",
+    dateTo: "",
     videoType: "all",
     durationMin: "",
     durationMax: "",
+    subscriberMin: "",
+    subscriberMax: "",
     japaneseOnly: false,
     excludeKeywords: ""
   };
@@ -41,8 +45,29 @@ window.YTSE.filterManager = (() => {
       .map((x) => x.toLowerCase());
   }
 
+  function matchDateRange(publishedAt, dateFrom, dateTo) {
+    if (!dateFrom && !dateTo) return true;
+    const p = new Date(publishedAt);
+    if (Number.isNaN(p.getTime())) return false;
+    if (dateFrom) {
+      const from = new Date(dateFrom);
+      if (!Number.isNaN(from.getTime())) {
+        from.setHours(0, 0, 0, 0);
+        if (p < from) return false;
+      }
+    }
+    if (dateTo) {
+      const to = new Date(dateTo);
+      if (!Number.isNaN(to.getTime())) {
+        to.setHours(23, 59, 59, 999);
+        if (p > to) return false;
+      }
+    }
+    return true;
+  }
+
   function matchUploadDate(publishedAt, mode) {
-    if (!mode || mode === "none") return true;
+    if (!mode || mode === "none" || mode === "custom") return true;
     const p = new Date(publishedAt);
     if (Number.isNaN(p.getTime())) return false;
     const now = new Date();
@@ -88,12 +113,24 @@ window.YTSE.filterManager = (() => {
     const vMax = toViewCount(filters.viewsMax, filters.viewsMaxUnit);
     const dMin = parseNum(filters.durationMin);
     const dMax = parseNum(filters.durationMax);
+    const sMin = parseNum(filters.subscriberMin);
+    const sMax = parseNum(filters.subscriberMax);
 
     if (vMin !== null && vMax !== null && vMax <= vMin) {
       errors.push("再生数: 最大値は最小値より大きくしてください。");
     }
     if (dMin !== null && dMax !== null && dMax <= dMin) {
       errors.push("動画の長さ: 最大値は最小値より大きくしてください。");
+    }
+    if (sMin !== null && sMax !== null && sMax <= sMin) {
+      errors.push("登録者数: 最大値は最小値より大きくしてください。");
+    }
+    if (filters.uploadDate === "custom" && filters.dateFrom && filters.dateTo) {
+      const from = new Date(filters.dateFrom);
+      const to = new Date(filters.dateTo);
+      if (!Number.isNaN(from.getTime()) && !Number.isNaN(to.getTime()) && to < from) {
+        errors.push("日付範囲: 終了日は開始日以降にしてください。");
+      }
     }
     return errors;
   }
@@ -107,6 +144,8 @@ window.YTSE.filterManager = (() => {
       f.videoType !== "all" ||
       f.durationMin !== "" ||
       f.durationMax !== "" ||
+      f.subscriberMin !== "" ||
+      f.subscriberMax !== "" ||
       !!f.japaneseOnly ||
       String(f.excludeKeywords || "").trim() !== ""
     );
@@ -118,6 +157,8 @@ window.YTSE.filterManager = (() => {
     const vMax = toViewCount(f.viewsMax, f.viewsMaxUnit);
     const dMin = parseNum(f.durationMin);
     const dMax = parseNum(f.durationMax);
+    const sMin = parseNum(f.subscriberMin);
+    const sMax = parseNum(f.subscriberMax);
     const keywords = splitKeywords(f.excludeKeywords);
     const blocked = blockedSet || new Set();
 
@@ -130,6 +171,7 @@ window.YTSE.filterManager = (() => {
       if (vMax !== null && views > vMax) return false;
 
       if (!matchUploadDate(item.publishedAt, f.uploadDate)) return false;
+      if (f.uploadDate === "custom" && !matchDateRange(item.publishedAt, f.dateFrom, f.dateTo)) return false;
 
       const isShort = item.url && item.url.includes("/shorts/");
       if (f.videoType === "shorts" && !isShort) return false;
@@ -140,6 +182,13 @@ window.YTSE.filterManager = (() => {
       const duration = Number(item.durationSec || 0) / 60;
       if (!Number.isNaN(durationMinVal) && f.durationMin !== "" && duration < durationMinVal) return false;
       if (!Number.isNaN(durationMaxVal) && f.durationMax !== "" && duration > durationMaxVal) return false;
+
+      if (sMin !== null || sMax !== null) {
+        const subs = Number(item.subscriberCount || 0);
+        if (item.hiddenSubscriberCount) return false;
+        if (sMin !== null && subs < sMin) return false;
+        if (sMax !== null && subs > sMax) return false;
+      }
 
       if (f.japaneseOnly && !JP_RE.test(String(item.title || ""))) return false;
 

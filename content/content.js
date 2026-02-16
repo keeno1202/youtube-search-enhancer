@@ -7,12 +7,14 @@
 
   const state = {
     enabled: true,
+    autoApply: false,
     apiKeyConfigured: false,
     query: "",
     sort: Object.assign({}, ns.sortManager.DEFAULT_SORT),
     filters: Object.assign({}, ns.filterManager.DEFAULT_FILTERS),
     rawItems: [],
     visibleItems: [],
+    totalCount: 0,
     nextPageToken: null,
     currentApiOrder: null,
     currentLang: "",
@@ -160,6 +162,7 @@
       dialog.setPresets(presets);
       dialog.setState({
         enabled: state.enabled,
+        autoApply: state.autoApply,
         sort: state.sort,
         filters: state.filters,
         hideHomeShorts: state.hideHomeShorts
@@ -177,12 +180,14 @@
     const filtered = ns.filterManager.applyFilters(state.rawItems, state.filters, state.blockedSet);
     const sorted = ns.sortManager.applySort(filtered, state.sort);
     state.visibleItems = sorted;
+    state.totalCount = state.rawItems.length;
   }
 
   async function renderResults() {
     applyClientSide();
     ns.resultRenderer.render({
       items: state.visibleItems,
+      totalCount: state.totalCount,
       blockedSet: state.blockedSet,
       onToggleBlock: handleToggleBlock,
       onLoadMore: handleLoadMore,
@@ -349,6 +354,7 @@
     const prevLang = state.filters.japaneseOnly ? "ja" : "";
 
     state.enabled = !!next.enabled;
+    state.autoApply = !!next.autoApply;
     state.sort = Object.assign({}, next.sort);
     state.filters = Object.assign({}, next.filters);
     state.hideHomeShorts = !!next.hideHomeShorts;
@@ -358,10 +364,21 @@
 
     updateBadge();
 
-    return storageSetLocal({
+    const storageData = {
       ytse_enabled: state.enabled,
+      ytse_auto_apply: state.autoApply,
       ytse_hide_home_shorts: state.hideHomeShorts
-    }).then(async () => {
+    };
+
+    if (state.autoApply) {
+      storageData.ytse_saved_settings = {
+        sort: state.sort,
+        filters: state.filters,
+        hideHomeShorts: state.hideHomeShorts
+      };
+    }
+
+    return storageSetLocal(storageData).then(async () => {
       if (!state.enabled) {
         ns.resultRenderer.restoreNative();
         return;
@@ -554,9 +571,19 @@
 
   async function init() {
     try {
-      const stored = await storageGetLocal(["ytse_enabled", "ytse_hide_home_shorts"]);
+      const stored = await storageGetLocal([
+        "ytse_enabled", "ytse_hide_home_shorts", "ytse_auto_apply", "ytse_saved_settings"
+      ]);
       state.enabled = stored.ytse_enabled !== false;
       state.hideHomeShorts = !!stored.ytse_hide_home_shorts;
+      state.autoApply = !!stored.ytse_auto_apply;
+
+      if (state.autoApply && stored.ytse_saved_settings) {
+        const saved = stored.ytse_saved_settings;
+        if (saved.sort) state.sort = Object.assign({}, saved.sort);
+        if (saved.filters) state.filters = Object.assign({}, ns.filterManager.DEFAULT_FILTERS, saved.filters);
+        if (saved.hideHomeShorts !== undefined) state.hideHomeShorts = !!saved.hideHomeShorts;
+      }
       state.blockedSet = await ns.blockManager.getBlockedSet();
 
       setupDialog();

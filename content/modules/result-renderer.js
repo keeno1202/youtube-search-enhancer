@@ -160,11 +160,16 @@ window.YTSE.resultRenderer = (() => {
     return card;
   }
 
-  function render({ items, blockedSet, onToggleBlock, onLoadMore, hasMore }) {
+  function render({ items, totalCount, blockedSet, onToggleBlock, onLoadMore, hasMore }) {
     if (!ensureRoot()) throw new Error("検索結果コンテナの取得に失敗しました。");
 
     clearChildren(listEl);
-    countEl.textContent = `${(items || []).length} 件の結果`;
+    const visibleCount = (items || []).length;
+    const total = typeof totalCount === "number" ? totalCount : visibleCount;
+    const excluded = total - visibleCount;
+    countEl.textContent = excluded > 0
+      ? `${total}件中 ${visibleCount}件表示（${excluded}件除外）`
+      : `${visibleCount} 件の結果`;
 
     if (!items || !items.length) {
       const empty = document.createElement("p");
