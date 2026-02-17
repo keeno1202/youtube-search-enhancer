@@ -16,7 +16,7 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "YouTube Search Enhancer",
+    "default_title": "YouTube検索プラス",
     "default_popup": "popup/popup.html"
   },
   "background": {

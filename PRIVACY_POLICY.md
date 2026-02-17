@@ -1,107 +1,108 @@
-# Privacy Policy - YouTube Search Enhancer
+# プライバシーポリシー - YouTube検索プラス
 
-Last updated: 2026-02-17
+最終更新日: 2026-02-17
 
-## Overview
+## 概要
 
-YouTube Search Enhancer is a Chrome extension that enhances YouTube's search functionality with sorting, filtering, and channel blocking features. This privacy policy explains how the extension handles user data.
+YouTube検索プラスは、YouTubeの検索機能にソート・フィルター・チャンネルブロック機能を追加するChrome拡張機能です。本プライバシーポリシーでは、本拡張機能におけるユーザーデータの取り扱いについて説明します。
 
-## Data Collection
+## データの収集
 
-### Data We Collect and Store Locally
+### ローカルに保存されるデータ
 
-The following data is stored exclusively on your device using Chrome's built-in extension storage:
+以下のデータは、Chromeの拡張機能ストレージを使用して、お使いの端末内にのみ保存されます。
 
-- **YouTube Data API Key**: Your personally provided API key, stored in `chrome.storage.local`. This key is never transmitted to any server other than Google's official YouTube Data API endpoints.
-- **Blocked Channel List**: Channel IDs and titles you choose to block, stored in `chrome.storage.sync` (for cross-device sync) or `chrome.storage.local` (when the list exceeds sync storage limits).
-- **Extension Settings**: Your filter, sort, and display preferences. These persist until you change them or uninstall the extension.
-- **API Cache**: Temporary cache of YouTube API search results (automatically expires after 5 minutes).
-- **API Quota Tracking**: Daily API usage counter (resets daily).
+- **YouTube Data APIキー**: ご自身で入力されたAPIキーを `chrome.storage.local` に保存します。このキーはGoogleの公式YouTube Data APIエンドポイント以外には一切送信されません。
+- **ブロック済みチャンネル一覧**: ブロックしたチャンネルのIDと名前を `chrome.storage.sync`（デバイス間同期用）または `chrome.storage.local`（同期ストレージの容量超過時）に保存します。
+- **拡張機能の設定**: フィルター・ソート・表示に関する設定。設定を変更するか拡張機能をアンインストールするまで保持されます。
+- **APIキャッシュ**: YouTube API検索結果の一時キャッシュ（5分で自動的に期限切れ）。
+- **API使用量の記録**: 1日のAPI使用回数カウンター（毎日リセット）。
 
-### Data We Do NOT Collect
+### 収集しないデータ
 
-- We do not collect any personal information (name, email, etc.)
-- We do not collect browsing history
-- We do not track user behavior or analytics
-- We do not use cookies
-- We do not collect YouTube account credentials
+- 個人情報（氏名、メールアドレス等）は一切収集しません
+- 閲覧履歴は収集しません
+- ユーザー行動の追跡やアクセス解析は行いません
+- Cookieは使用しません
+- YouTubeアカウントの認証情報は収集しません
 
-## How the Extension Works
+## 拡張機能の動作
 
-### Content Scripts (youtube.com)
+### コンテンツスクリプト（youtube.com上で動作）
 
-This extension injects content scripts into YouTube pages (`https://www.youtube.com/*`) to:
+本拡張機能は、YouTubeのページ（`https://www.youtube.com/*`）にコンテンツスクリプトを挿入し、以下の機能を提供します。
 
-- Add a filter/sort dialog UI to the YouTube search page
-- Display enhanced search results with additional metadata
-- Add channel block buttons to video cards and channel pages
-- Hide blocked channels and Shorts from the home page
+- YouTube検索ページにフィルター・ソートダイアログUIを追加
+- エンゲージメント指標など追加情報を含む検索結果を表示
+- 動画カードやチャンネルページにブロックボタンを追加
+- ホームページでブロック済みチャンネルやショート動画を非表示
 
-One content script (`card-annotator.js`) runs in the page's main JavaScript context (MAIN world) to read YouTube's internal component data (channel IDs and content types from Polymer elements). This script only reads data attributes and writes custom `data-ytse-*` attributes to DOM elements. It does not modify YouTube's behavior, make network requests, or access any user credentials.
+コンテンツスクリプトの1つ（`card-annotator.js`）は、ページのメインJavaScriptコンテキスト（MAINワールド）で実行され、YouTubeの内部コンポーネントデータ（Polymer要素のチャンネルIDやコンテンツタイプ）を読み取ります。このスクリプトはDOM要素のデータ属性の読み取りとカスタム `data-ytse-*` 属性の書き込みのみを行い、YouTubeの動作の変更、ネットワークリクエストの送信、ユーザー認証情報へのアクセスは行いません。
 
-### Background Service Worker
+### バックグラウンド サービスワーカー
 
-The service worker handles YouTube Data API requests using your personally provided API key. It communicates only with `https://www.googleapis.com/youtube/v3/*` endpoints.
+サービスワーカーは、ご自身が入力されたAPIキーを使用してYouTube Data APIリクエストを処理します。通信先は `https://www.googleapis.com/youtube/v3/*` エンドポイントのみです。
 
-## Data Usage
+## データの利用目的
 
-All data stored by this extension is used solely for its stated purpose: enhancing YouTube search results with filtering, sorting, and blocking capabilities. Specifically:
+本拡張機能が保存するすべてのデータは、YouTube検索結果のフィルタリング・ソート・ブロック機能の提供という本来の目的にのみ使用されます。
 
-- Your API key is used only to make requests to the YouTube Data API v3 (`https://www.googleapis.com/youtube/v3/`)
-- Your blocked channel list is used only to hide videos from channels you have chosen to block
-- Cached search results are used only to reduce redundant API calls and improve performance
+- APIキーはYouTube Data API v3（`https://www.googleapis.com/youtube/v3/`）へのリクエストにのみ使用します
+- ブロック済みチャンネル一覧は、ブロック対象チャンネルの動画を非表示にするためにのみ使用します
+- キャッシュされた検索結果は、API呼び出しの削減とパフォーマンス向上のためにのみ使用します
 
-## Data Retention
+## データの保持期間
 
-- **API Cache**: Automatically expires after 5 minutes
-- **API Quota Tracking**: Resets daily
-- **Blocked Channels, Presets, and Settings**: Persist until you manually remove them or uninstall the extension
-- **API Key**: Persists until you manually remove it from the options page or uninstall the extension
+- **APIキャッシュ**: 5分で自動的に期限切れ
+- **API使用量の記録**: 毎日リセット
+- **ブロック済みチャンネル・プリセット・設定**: 手動で削除するか拡張機能をアンインストールするまで保持
+- **APIキー**: 設定画面から手動で削除するか拡張機能をアンインストールするまで保持
 
-## Data Sharing
+## データの第三者提供
 
-**We do not sell, share, or transfer any user data to third parties.**
+**ユーザーデータの販売・共有・第三者への提供は一切行いません。**
 
-The only external communication this extension makes is to Google's official YouTube Data API v3 endpoints (`https://www.googleapis.com/youtube/v3/*`) using your personally provided API key. No data is sent to any other server.
+本拡張機能が行う外部通信は、ご自身が入力されたAPIキーを使用したGoogleの公式YouTube Data API v3エンドポイント（`https://www.googleapis.com/youtube/v3/*`）への通信のみです。それ以外のサーバーへのデータ送信は行いません。
 
-## Data Security
+## データのセキュリティ
 
-- API keys are stored using Chrome's sandboxed extension storage (`chrome.storage.local`), which is isolated from other extensions and web pages
-- The API key input field uses password masking by default
-- All API communications use HTTPS encryption
-- No data is transmitted over unencrypted connections
+- APIキーはChromeのサンドボックス化された拡張機能ストレージ（`chrome.storage.local`）に保存され、他の拡張機能やWebページから隔離されています
+- APIキーの入力欄はデフォルトでパスワードマスク表示されます
+- すべてのAPI通信はHTTPS暗号化を使用します
+- 暗号化されていない接続でのデータ送信は行いません
 
-## Required Permissions
+## 必要な権限
 
-- **storage**: To save your settings, blocked channels, presets, and API key locally
-- **host_permissions (youtube.com)**: To inject content scripts that add filtering UI and block buttons to YouTube pages
-- **host_permissions (googleapis.com)**: To make YouTube Data API v3 requests from the background service worker
+- **storage**: 設定・ブロック済みチャンネル・プリセット・APIキーのローカル保存のため
+- **host_permissions (youtube.com)**: YouTubeページにフィルタリングUIとブロックボタンを追加するコンテンツスクリプトの挿入のため
+- **host_permissions (googleapis.com)**: バックグラウンド サービスワーカーからのYouTube Data API v3リクエスト送信のため
 
-## User Control
+## ユーザーによるデータ管理
 
-You have full control over your data:
+ご自身のデータは完全にコントロールできます。
 
-- **Delete API key**: Remove your API key at any time from the extension's options page
-- **Clear blocked channels**: Remove all blocked channels from the options page
-- **Export/Import**: Export or import your blocked channel list as a JSON file
-- **Uninstall**: Uninstalling the extension removes all locally stored data
+- **APIキーの削除**: 拡張機能の設定画面からいつでもAPIキーを削除できます
+- **ブロック済みチャンネルの解除**: 設定画面からすべてのブロック済みチャンネルを解除できます
+- **エクスポート/インポート**: ブロック済みチャンネル一覧をJSONファイルとしてエクスポート・インポートできます
+- **アンインストール**: 拡張機能をアンインストールすると、ローカルに保存されたすべてのデータが削除されます
 
-## Third-Party Services
+## 第三者サービス
 
-This extension uses the YouTube Data API v3, which is subject to:
-- [Google Privacy Policy](https://policies.google.com/privacy)
-- [YouTube Terms of Service](https://www.youtube.com/t/terms)
-- [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service)
+本拡張機能はYouTube Data API v3を使用しており、以下の規約が適用されます。
 
-## Limited Use Disclosure
+- [Googleプライバシーポリシー](https://policies.google.com/privacy)
+- [YouTube利用規約](https://www.youtube.com/t/terms)
+- [YouTube APIサービス利用規約](https://developers.google.com/youtube/terms/api-services-terms-of-service)
 
-This extension's use of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+## 限定的使用に関する開示
 
-## Changes to This Policy
+本拡張機能におけるGoogle APIから受信した情報の使用は、限定的使用の要件を含む[Google APIサービス ユーザーデータポリシー](https://developers.google.com/terms/api-services-user-data-policy)に準拠しています。
 
-We may update this privacy policy from time to time. Any changes will be reflected in the "Last updated" date at the top of this document.
+## 本ポリシーの変更
 
-## Contact
+本プライバシーポリシーは随時更新される場合があります。変更があった場合は、本文書上部の「最終更新日」に反映されます。
 
-If you have questions about this privacy policy, please open an issue on the extension's GitHub repository:
+## お問い合わせ
+
+本プライバシーポリシーに関するご質問は、GitHubリポジトリのIssueにてお問い合わせください。
 https://github.com/keeno1202/youtube-search-enhancer/issues
