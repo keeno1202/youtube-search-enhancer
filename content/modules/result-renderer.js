@@ -109,9 +109,9 @@ window.YTSE.resultRenderer = (() => {
     }
 
     if (nativeContainer.style.display !== "none") {
-      originalDisplay = nativeContainer.style.display;
-      nativeContainer.style.display = "none";
+      originalDisplay = nativeContainer.style.display || "";
     }
+    nativeContainer.style.display = "none";
 
     return true;
   }
@@ -125,6 +125,7 @@ window.YTSE.resultRenderer = (() => {
     chipsEl = null;
     moreBtn = null;
     nativeContainer = null;
+    originalDisplay = "";
   }
 
   function makeCard(item, blockedSet, onToggleBlock, avgEngagement, avgViewSub) {

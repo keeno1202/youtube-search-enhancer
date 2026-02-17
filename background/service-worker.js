@@ -13,6 +13,7 @@ function storageGet(area, keys) {
   return new Promise((resolve) => {
     chrome.storage[area].get(keys, (result) => {
       if (chrome.runtime.lastError) {
+        console.warn("[YTSE] storageGet error:", chrome.runtime.lastError.message);
         resolve({});
         return;
       }
@@ -28,6 +29,14 @@ function storageSet(area, obj) {
       else resolve();
     });
   });
+}
+
+// Mutex for serializing storage read-modify-write operations
+let _storageLock = Promise.resolve();
+function withStorageLock(fn) {
+  const next = _storageLock.then(fn, fn);
+  _storageLock = next.catch(() => {});
+  return next;
 }
 
 function getPacificDayKey(date = new Date()) {
@@ -50,11 +59,13 @@ async function getQuotaState() {
   return { dayKey, used: Number(data.used || 0) };
 }
 
-async function addQuota(units) {
-  const quota = await getQuotaState();
-  const next = { dayKey: quota.dayKey, used: quota.used + units };
-  await storageSet("local", { [STORAGE_KEYS.QUOTA]: next });
-  return next;
+function addQuota(units) {
+  return withStorageLock(async () => {
+    const quota = await getQuotaState();
+    const next = { dayKey: quota.dayKey, used: quota.used + units };
+    await storageSet("local", { [STORAGE_KEYS.QUOTA]: next });
+    return next;
+  });
 }
 
 async function getApiKey() {
@@ -188,18 +199,20 @@ async function getCacheEntry(cacheKey) {
 
 const MAX_CACHE_ENTRIES = 30;
 
-async function setCacheEntry(cacheKey, data) {
-  const cache = await loadCache();
-  cache[cacheKey] = { ts: Date.now(), data };
-  // Enforce max entries by evicting oldest
-  const keys = Object.keys(cache);
-  if (keys.length > MAX_CACHE_ENTRIES) {
-    const sorted = keys.sort((a, b) => (cache[a].ts || 0) - (cache[b].ts || 0));
-    while (Object.keys(cache).length > MAX_CACHE_ENTRIES) {
-      delete cache[sorted.shift()];
+function setCacheEntry(cacheKey, data) {
+  return withStorageLock(async () => {
+    const cache = await loadCache();
+    cache[cacheKey] = { ts: Date.now(), data };
+    // Enforce max entries by evicting oldest
+    const keys = Object.keys(cache);
+    if (keys.length > MAX_CACHE_ENTRIES) {
+      const sorted = keys.sort((a, b) => (cache[a].ts || 0) - (cache[b].ts || 0));
+      while (Object.keys(cache).length > MAX_CACHE_ENTRIES && sorted.length > 0) {
+        delete cache[sorted.shift()];
+      }
     }
-  }
-  await storageSet("local", { [STORAGE_KEYS.CACHE]: cache });
+    await storageSet("local", { [STORAGE_KEYS.CACHE]: cache });
+  });
 }
 
 async function fetchSearchPage(payload, apiKey) {

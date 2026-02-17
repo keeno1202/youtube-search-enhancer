@@ -131,25 +131,29 @@ window.YTSE.blockManager = (() => {
 
   async function toggle(channelId, channelTitle) {
     // Serialize toggle operations to prevent race conditions
-    const result = _toggleLock = _toggleLock.then(async () => {
+    // Use .then().catch() that does NOT re-throw, so the chain stays healthy
+    let resolve, reject;
+    const result = new Promise((res, rej) => { resolve = res; reject = rej; });
+    _toggleLock = _toggleLock.then(async () => {
       _cachedSet = null;
       const list = await readList();
       const map = new Map(list.map((x) => [x.channelId, x]));
       if (map.has(channelId)) {
         map.delete(channelId);
         await persist(Array.from(map.values()));
-        return { blocked: false };
+        resolve({ blocked: false });
+      } else {
+        map.set(channelId, {
+          channelId,
+          channelTitle: String(channelTitle || ""),
+          blockedAt: Date.now()
+        });
+        await persist(Array.from(map.values()));
+        resolve({ blocked: true });
       }
-      map.set(channelId, {
-        channelId,
-        channelTitle: String(channelTitle || ""),
-        blockedAt: Date.now()
-      });
-      await persist(Array.from(map.values()));
-      return { blocked: true };
     }).catch((err) => {
       _cachedSet = null;
-      throw err;
+      reject(err);
     });
     return result;
   }

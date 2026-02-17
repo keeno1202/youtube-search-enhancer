@@ -32,6 +32,7 @@
   let mutationTimer = null;
   let lastSearchTime = 0;
   const SEARCH_COOLDOWN = 1000;
+  let searchGeneration = 0;
 
   function isContextValid() {
     try {
@@ -423,6 +424,9 @@
     if (!forceFetch && now - lastSearchTime < SEARCH_COOLDOWN) return;
     lastSearchTime = now;
 
+    // Generation counter: cancel stale searches
+    const gen = ++searchGeneration;
+
     if (state.query !== query) {
       state.query = query;
       state.rawItems = [];
@@ -433,6 +437,7 @@
     }
 
     await refreshApiKeyStatus();
+    if (gen !== searchGeneration) return;
     if (!state.apiKeyConfigured) {
       try {
         ns.resultRenderer.renderGuide(
@@ -449,9 +454,11 @@
     ns.resultRenderer.renderLoading();
 
     const ok = await requestFirstPageIfNeeded(forceFetch);
+    if (gen !== searchGeneration) return;
     if (!ok) return;
 
     await renderResults();
+    if (gen !== searchGeneration) return;
     await ensureMinimumResults();
   }
 

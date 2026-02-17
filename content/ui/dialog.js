@@ -647,6 +647,8 @@ window.YTSE.createDialog = function createDialog(handlers) {
 
   function setState(state) {
     var s = Object.assign({}, defaults, state || {});
+    s.sort = Object.assign({}, defaults.sort, (state || {}).sort || {});
+    s.filters = Object.assign({}, defaults.filters, (state || {}).filters || {});
     enabledToggle.setValue(!!s.enabled);
     autoApplyToggle.setValue(!!s.autoApply);
     dateSort.select.value = s.sort.dateOrder || "none";
