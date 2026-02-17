@@ -661,10 +661,21 @@
     });
   }
 
+  function resetHomeBlockButtons() {
+    document.querySelectorAll("ytd-rich-item-renderer[ytse-block-done]").forEach((card) => {
+      card.removeAttribute("ytse-block-done");
+      var oldBtn = card.querySelector(".ytse-home-block-btn");
+      if (oldBtn) oldBtn.remove();
+    });
+  }
+
   async function onRouteChange() {
     if (!isContextValid()) return;
 
     ensureFilterButton();
+
+    // Reset home block buttons on every navigation so they get reprocessed
+    resetHomeBlockButtons();
 
     try {
       await refreshChannelBlockButton();
@@ -677,6 +688,10 @@
     } catch (_) {
       if (!isContextValid()) return;
     }
+
+    // Retry for cards that render after navigation completes
+    setTimeout(() => { injectHomeBlockButtons().catch(() => {}); }, 500);
+    setTimeout(() => { injectHomeBlockButtons().catch(() => {}); }, 1500);
 
     if (!routeReady) {
       routeReady = true;

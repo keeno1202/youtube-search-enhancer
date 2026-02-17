@@ -67,6 +67,14 @@
     });
   }
 
+  function clearAnnotations() {
+    document.querySelectorAll("ytd-rich-item-renderer[data-ytse-annotated]").forEach((card) => {
+      card.removeAttribute("data-ytse-annotated");
+      card.removeAttribute("data-ytse-browse-id");
+      card.removeAttribute("data-ytse-content-type");
+    });
+  }
+
   annotateCards();
   let timer = null;
   const observer = new MutationObserver(() => {
@@ -77,6 +85,16 @@
     }, 200);
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  // Re-annotate on SPA navigation (YouTube reuses DOM elements with new data)
+  window.addEventListener("yt-navigate-finish", () => {
+    clearAnnotations();
+    if (timer) { clearTimeout(timer); timer = null; }
+    // Immediate + delayed passes to catch progressively rendered cards
+    annotateCards();
+    setTimeout(annotateCards, 300);
+    setTimeout(annotateCards, 1000);
+  });
 
   // Cleanup on page unload to prevent leaks
   window.addEventListener("pagehide", () => {
