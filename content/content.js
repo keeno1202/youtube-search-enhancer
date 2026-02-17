@@ -743,7 +743,10 @@
           injectHomeBlockButtons().catch(() => {});
         }, 300);
       });
-      observer.observe(document.documentElement, { childList: true, subtree: true });
+      observer.observe(document.documentElement, {
+        childList: true, subtree: true,
+        attributes: true, attributeFilter: ["data-ytse-annotated"]
+      });
     } catch (e) {
       console.error("[YTSE] init failed:", e);
     }

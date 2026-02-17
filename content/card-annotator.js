@@ -59,8 +59,8 @@
   function annotateCards() {
     const cards = document.querySelectorAll("ytd-rich-item-renderer:not([data-ytse-annotated])");
     cards.forEach((card) => {
+      if (!card.data) return; // Skip if Polymer data not yet hydrated; will retry
       card.setAttribute("data-ytse-annotated", "1");
-      if (!card.data) return;
       const browseId = extractBrowseId(card.data);
       if (browseId) card.setAttribute("data-ytse-browse-id", browseId);
       card.setAttribute("data-ytse-content-type", detectContentType(card.data));
