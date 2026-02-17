@@ -22,7 +22,9 @@ window.YTSE.filterManager = (() => {
     subscriberMin: "",
     subscriberMax: "",
     japaneseOnly: false,
-    excludeKeywords: ""
+    excludeKeywords: "",
+    onlyHighEngagement: false,
+    onlyHighViewSub: false
   };
 
   function parseNum(value) {
@@ -147,8 +149,22 @@ window.YTSE.filterManager = (() => {
       f.subscriberMin !== "" ||
       f.subscriberMax !== "" ||
       !!f.japaneseOnly ||
-      String(f.excludeKeywords || "").trim() !== ""
+      String(f.excludeKeywords || "").trim() !== "" ||
+      !!f.onlyHighEngagement ||
+      !!f.onlyHighViewSub
     );
+  }
+
+  function computeMetricAverages(items) {
+    var engSum = 0, engCount = 0, vsrSum = 0, vsrCount = 0;
+    (items || []).forEach(function (it) {
+      if (it.engagementRate > 0) { engSum += it.engagementRate; engCount++; }
+      if (it.viewSubRatio > 0) { vsrSum += it.viewSubRatio; vsrCount++; }
+    });
+    return {
+      avgEngagement: engCount > 0 ? engSum / engCount : 0,
+      avgViewSub: vsrCount > 0 ? vsrSum / vsrCount : 0
+    };
   }
 
   function applyFilters(items, filters, blockedSet) {
@@ -161,6 +177,8 @@ window.YTSE.filterManager = (() => {
     const sMax = parseNum(f.subscriberMax);
     const keywords = splitKeywords(f.excludeKeywords);
     const blocked = blockedSet || new Set();
+    const needMetrics = !!f.onlyHighEngagement || !!f.onlyHighViewSub;
+    const metricAvg = needMetrics ? computeMetricAverages(items) : null;
 
     return (items || []).filter((item) => {
       if (!item) return false;
@@ -196,6 +214,17 @@ window.YTSE.filterManager = (() => {
         const t = String(item.title || "").toLowerCase();
         const c = String(item.channelTitle || "").toLowerCase();
         if (keywords.some((k) => t.includes(k) || c.includes(k))) return false;
+      }
+
+      if (needMetrics) {
+        if (f.onlyHighEngagement) {
+          if (item.engagementRate <= 0 || metricAvg.avgEngagement <= 0 ||
+              item.engagementRate < metricAvg.avgEngagement * 2) return false;
+        }
+        if (f.onlyHighViewSub) {
+          if (item.viewSubRatio < 0 || metricAvg.avgViewSub <= 0 ||
+              item.viewSubRatio < metricAvg.avgViewSub * 2) return false;
+        }
       }
 
       return true;

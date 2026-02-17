@@ -433,6 +433,15 @@ window.YTSE.createDialog = function createDialog(handlers) {
   body.appendChild(makeRow2(viewsField, subscriberField));
   body.appendChild(makeRow2(durationField, excludeField));
 
+  // --- Metric Toggles ---
+  var metricToggles = document.createElement("div");
+  metricToggles.className = "ytse-metric-toggles";
+  var highEngToggle = window.YTSE.ui.createToggleSwitch("\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8\u7387\u304C\u9AD8\u3044\u52D5\u753B\u306E\u307F");
+  var highVsrToggle = window.YTSE.ui.createToggleSwitch("\u518D\u751F/\u767B\u9332\u8005\u6BD4\u7387\u304C\u9AD8\u3044\u52D5\u753B\u306E\u307F");
+  metricToggles.appendChild(highEngToggle.root);
+  metricToggles.appendChild(highVsrToggle.root);
+  body.appendChild(metricToggles);
+
   // === Settings Section ===
   const settingsSection = document.createElement("section");
   settingsSection.className = "ytse-preset-section";
@@ -639,7 +648,9 @@ window.YTSE.createDialog = function createDialog(handlers) {
         subscriberMin: sr.min,
         subscriberMax: sr.max,
         japaneseOnly: jpToggle.getValue(),
-        excludeKeywords: excludeInput.value.trim()
+        excludeKeywords: excludeInput.value.trim(),
+        onlyHighEngagement: highEngToggle.getValue(),
+        onlyHighViewSub: highVsrToggle.getValue()
       },
       hideHomeShorts: hideShortsToggle.getValue()
     };
@@ -703,6 +714,8 @@ window.YTSE.createDialog = function createDialog(handlers) {
 
     jpToggle.setValue(!!s.filters.japaneseOnly);
     excludeInput.value = s.filters.excludeKeywords || "";
+    highEngToggle.setValue(!!s.filters.onlyHighEngagement);
+    highVsrToggle.setValue(!!s.filters.onlyHighViewSub);
     hideShortsToggle.setValue(!!s.hideHomeShorts);
     errorBox.textContent = "";
   }

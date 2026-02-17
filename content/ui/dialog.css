@@ -560,6 +560,13 @@ html[dark] .ytse-toggle-slider {
   line-height: 1.4;
 }
 
+/* === Metric Filter Toggles === */
+.ytse-metric-toggles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 /* === Settings Toggles === */
 .ytse-settings-toggles {
   display: grid;

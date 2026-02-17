@@ -202,6 +202,8 @@
     }
     if (f.japaneseOnly) labels.push("\u65E5\u672C\u8A9E\u306E\u307F");
     if (f.excludeKeywords) labels.push("\u9664\u5916: " + f.excludeKeywords);
+    if (f.onlyHighEngagement) labels.push("\u9AD8\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8");
+    if (f.onlyHighViewSub) labels.push("\u9AD8\u518D\u751F/\u767B\u9332\u8005\u6BD4");
     return labels;
   }
 
