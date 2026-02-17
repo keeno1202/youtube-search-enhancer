@@ -30,7 +30,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
   const defaults = {
     enabled: true,
     autoApply: false,
-    sort: { dateOrder: "none", viewOrder: "none", engagementOrder: "none", sortPriority: "views" },
+    sort: { dateOrder: "none", viewOrder: "none", engagementOrder: "none", viewSubOrder: "none", sortPriority: "views" },
     filters: Object.assign({}, window.YTSE.filterManager.DEFAULT_FILTERS),
     hideHomeShorts: false
   };
@@ -198,23 +198,19 @@ window.YTSE.createDialog = function createDialog(handlers) {
     { value: "high", label: "\u9AD8\u3044\u9806" },
     { value: "low", label: "\u4F4E\u3044\u9806" }
   ]);
+  const vsrSort = makeSelect("\u518D\u751F/\u767B\u9332\u8005\u6BD4\u7387", [
+    { value: "none", label: "\u6307\u5B9A\u306A\u3057" },
+    { value: "high", label: "\u9AD8\u3044\u9806" },
+    { value: "low", label: "\u4F4E\u3044\u9806" }
+  ]);
   body.appendChild(makeRow2(viewSort.field, dateSort.field));
-  body.appendChild(makeRow2(engSort.field, document.createElement("div")));
+  body.appendChild(makeRow2(engSort.field, vsrSort.field));
 
   // === Sort Limitation Notice ===
   var sortNotice = document.createElement("p");
   sortNotice.className = "ytse-sort-notice";
   sortNotice.textContent = "\u203B \u53D6\u5F97\u6E08\u307F\u7D50\u679C\u5185\u3067\u306E\u4E26\u3073\u66FF\u3048\u3067\u3059";
-  sortNotice.style.display = "none";
   body.appendChild(sortNotice);
-
-  function updateSortNotice() {
-    var needsNotice = viewSort.select.value === "low" || dateSort.select.value === "old" || engSort.select.value !== "none";
-    sortNotice.style.display = needsNotice ? "" : "none";
-  }
-  viewSort.select.addEventListener("change", updateSortNotice);
-  dateSort.select.addEventListener("change", updateSortNotice);
-  engSort.select.addEventListener("change", updateSortNotice);
 
   // === Sort Priority Toggle ===
   var sortPriority = "views";
@@ -228,7 +224,8 @@ window.YTSE.createDialog = function createDialog(handlers) {
   var PRIORITY_LABELS = {
     views: "\u518D\u751F\u6570\u512A\u5148",
     date: "\u6295\u7A3F\u65E5\u512A\u5148",
-    engagement: "\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8\u512A\u5148"
+    engagement: "\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8\u512A\u5148",
+    viewSub: "\u518D\u751F/\u767B\u9332\u8005\u6BD4\u512A\u5148"
   };
 
   function getActiveSortKeys() {
@@ -236,6 +233,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
     if (viewSort.select.value !== "none") keys.push("views");
     if (dateSort.select.value !== "none") keys.push("date");
     if (engSort.select.value !== "none") keys.push("engagement");
+    if (vsrSort.select.value !== "none") keys.push("viewSub");
     return keys;
   }
 
@@ -248,6 +246,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
     viewSort.select.classList.toggle("ytse-sort-active", active.length >= 2 && sortPriority === "views");
     dateSort.select.classList.toggle("ytse-sort-active", active.length >= 2 && sortPriority === "date");
     engSort.select.classList.toggle("ytse-sort-active", active.length >= 2 && sortPriority === "engagement");
+    vsrSort.select.classList.toggle("ytse-sort-active", active.length >= 2 && sortPriority === "viewSub");
   }
   updatePriorityLabel();
   priorityBtn.addEventListener("click", function () {
@@ -272,6 +271,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
   dateSort.select.addEventListener("change", updatePriorityVisibility);
   viewSort.select.addEventListener("change", updatePriorityVisibility);
   engSort.select.addEventListener("change", updatePriorityVisibility);
+  vsrSort.select.addEventListener("change", updatePriorityVisibility);
 
   // === Filter Section ===
   body.appendChild(makeSectionLabel("\u30D5\u30A3\u30EB\u30BF\u30FC"));
@@ -451,11 +451,15 @@ window.YTSE.createDialog = function createDialog(handlers) {
   const settingsToggles = document.createElement("div");
   settingsToggles.className = "ytse-settings-toggles";
   const jpToggle = window.YTSE.ui.createToggleSwitch("\u65E5\u672C\u8A9E\u306E\u307F");
-  const autoApplyToggle = window.YTSE.ui.createToggleSwitch("\u8A2D\u5B9A\u3092\u81EA\u52D5\u3067\u5FA9\u5143\u3059\u308B");
+  const autoApplyToggle = window.YTSE.ui.createToggleSwitch("\u8A2D\u5B9A\u3092\u4FDD\u6301\u3059\u308B");
   const hideShortsToggle = window.YTSE.ui.createToggleSwitch("\u30DB\u30FC\u30E0\u3067\u30B7\u30E7\u30FC\u30C8\u3092\u975E\u8868\u793A");
   settingsToggles.appendChild(jpToggle.root);
-  settingsToggles.appendChild(autoApplyToggle.root);
   settingsToggles.appendChild(hideShortsToggle.root);
+  settingsToggles.appendChild(autoApplyToggle.root);
+  var autoApplyNote = document.createElement("p");
+  autoApplyNote.className = "ytse-toggle-note";
+  autoApplyNote.textContent = "\u203B \u30D7\u30EA\u30BB\u30C3\u30C8\u3068\u3057\u3066\u4FDD\u5B58\u306F\u3055\u308C\u307E\u305B\u3093";
+  settingsToggles.appendChild(autoApplyNote);
   settingsSection.appendChild(settingsToggles);
   body.appendChild(settingsSection);
 
@@ -476,7 +480,13 @@ window.YTSE.createDialog = function createDialog(handlers) {
   presetRow.appendChild(presetSave);
 
   const presetList = window.YTSE.ui.createPresetList({
-    onApply: function (p) { handlers.onApplyPreset && handlers.onApplyPreset(p); },
+    onApply: function (p) {
+      if (handlers.onApplyPreset) {
+        Promise.resolve(handlers.onApplyPreset(p)).then(function () {
+          _openState = getState();
+        }).catch(function () {});
+      }
+    },
     onDelete: function (p) { handlers.onDeletePreset && handlers.onDeletePreset(p); }
   });
 
@@ -508,6 +518,39 @@ window.YTSE.createDialog = function createDialog(handlers) {
   footer.appendChild(quotaText);
   footer.appendChild(actionRow);
   panel.appendChild(footer);
+
+  // === Unsaved Changes Confirm ===
+  var unsavedOverlay = document.createElement("div");
+  unsavedOverlay.className = "ytse-confirm-overlay";
+  unsavedOverlay.style.display = "none";
+  var unsavedBox = document.createElement("div");
+  unsavedBox.className = "ytse-confirm-box";
+  var unsavedMsg = document.createElement("p");
+  unsavedMsg.className = "ytse-confirm-msg";
+  unsavedMsg.textContent = "\u5909\u66F4\u304C\u9069\u7528\u3055\u308C\u3066\u3044\u307E\u305B\u3093\u3002\u7834\u68C4\u3057\u3066\u9589\u3058\u307E\u3059\u304B\uFF1F";
+  var unsavedActions = document.createElement("div");
+  unsavedActions.className = "ytse-confirm-actions";
+  var unsavedCancel = document.createElement("button");
+  unsavedCancel.type = "button";
+  unsavedCancel.textContent = "\u623B\u308B";
+  var unsavedOk = document.createElement("button");
+  unsavedOk.type = "button";
+  unsavedOk.className = "ytse-confirm-discard";
+  unsavedOk.textContent = "\u7834\u68C4\u3057\u3066\u9589\u3058\u308B";
+  unsavedActions.appendChild(unsavedCancel);
+  unsavedActions.appendChild(unsavedOk);
+  unsavedBox.appendChild(unsavedMsg);
+  unsavedBox.appendChild(unsavedActions);
+  unsavedOverlay.appendChild(unsavedBox);
+  unsavedOverlay.addEventListener("click", function (e) {
+    if (e.target === unsavedOverlay) unsavedOverlay.style.display = "none";
+  });
+  unsavedCancel.addEventListener("click", function () {
+    unsavedOverlay.style.display = "none";
+  });
+  unsavedOk.addEventListener("click", function () {
+    forceClose();
+  });
 
   document.body.appendChild(overlay);
 
@@ -632,6 +675,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
         dateOrder: dateSort.select.value,
         viewOrder: viewSort.select.value,
         engagementOrder: engSort.select.value,
+        viewSubOrder: vsrSort.select.value,
         sortPriority: sortPriority
       },
       filters: {
@@ -665,10 +709,10 @@ window.YTSE.createDialog = function createDialog(handlers) {
     dateSort.select.value = s.sort.dateOrder || "none";
     viewSort.select.value = s.sort.viewOrder || "none";
     engSort.select.value = s.sort.engagementOrder || "none";
+    vsrSort.select.value = s.sort.viewSubOrder || "none";
     sortPriority = s.sort.sortPriority || "views";
     updatePriorityLabel();
     updatePriorityVisibility();
-    updateSortNotice();
 
     // Views preset
     var vp = findViewsPreset(s.filters);
@@ -738,15 +782,35 @@ window.YTSE.createDialog = function createDialog(handlers) {
     apiGuide.style.display = flag ? "block" : "none";
   }
 
+  var _previousFocus = null;
+  var _openState = null;
+
+  function hasUnsavedChanges() {
+    if (!_openState) return false;
+    try {
+      return JSON.stringify(_openState) !== JSON.stringify(getState());
+    } catch (_) {
+      return false;
+    }
+  }
+
   function close() {
+    if (hasUnsavedChanges()) {
+      unsavedOverlay.style.display = "flex";
+      return;
+    }
+    forceClose();
+  }
+
+  function forceClose() {
+    unsavedOverlay.style.display = "none";
     overlay.style.display = "none";
+    _openState = null;
     if (_previousFocus) {
       try { _previousFocus.focus(); } catch (_) {}
       _previousFocus = null;
     }
   }
-
-  var _previousFocus = null;
 
   function trapFocus(e) {
     if (overlay.style.display === "none") return;
@@ -768,6 +832,8 @@ window.YTSE.createDialog = function createDialog(handlers) {
   function open() {
     _previousFocus = document.activeElement;
     overlay.style.display = "flex";
+    overlay.appendChild(unsavedOverlay);
+    _openState = getState();
     var focusTarget = panel.querySelector("button, input, select");
     if (focusTarget) focusTarget.focus();
   }
@@ -798,6 +864,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
   resetBtn.addEventListener("click", function () {
     setState(defaults);
     if (handlers.onReset) handlers.onReset(getState());
+    _openState = getState();
   });
 
   applyBtn.addEventListener("click", function () {
@@ -809,7 +876,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
     }
     errorBox.textContent = "";
     if (handlers.onApply) handlers.onApply(state);
-    close();
+    forceClose();
   });
 
   return {

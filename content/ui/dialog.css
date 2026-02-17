@@ -702,6 +702,71 @@ html[dark] .ytse-toggle-slider {
   background: var(--ytse-accent);
 }
 
+/* === Toggle Note === */
+.ytse-toggle-note {
+  color: var(--ytse-muted);
+  font-size: 11px;
+  margin: -2px 0 2px 48px;
+}
+
+/* === Unsaved Changes Confirm === */
+.ytse-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  background: rgba(0, 0, 0, 0.4);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.ytse-confirm-box {
+  background: var(--ytse-bg);
+  border: 1px solid var(--ytse-border);
+  border-radius: 12px;
+  padding: 20px 24px;
+  max-width: 320px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  animation: ytse-dialog-enter 0.15s ease-out;
+}
+
+.ytse-confirm-msg {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ytse-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ytse-confirm-actions button {
+  border: 1px solid var(--ytse-border);
+  background: var(--ytse-btn-bg);
+  color: var(--ytse-btn-fg);
+  border-radius: 18px;
+  padding: 8px 16px;
+  font-size: 13px;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.ytse-confirm-actions button:hover {
+  background: var(--ytse-border);
+}
+
+.ytse-confirm-discard {
+  background: #ff4e45 !important;
+  color: #fff !important;
+  border-color: #ff4e45 !important;
+}
+
+.ytse-confirm-discard:hover {
+  opacity: 0.88;
+  background: #ff4e45 !important;
+}
+
 /* === Responsive === */
 @media (max-width: 700px) {
   .ytse-dialog-footer {

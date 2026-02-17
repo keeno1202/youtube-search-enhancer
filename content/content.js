@@ -171,6 +171,8 @@
     else if (state.sort.dateOrder === "old") labels.push("\u6295\u7A3F\u65E5: \u53E4\u3044\u9806");
     if (state.sort.engagementOrder === "high") labels.push("\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8: \u9AD8\u3044\u9806");
     else if (state.sort.engagementOrder === "low") labels.push("\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8: \u4F4E\u3044\u9806");
+    if (state.sort.viewSubOrder === "high") labels.push("\u518D\u751F/\u767B\u9332\u8005\u6BD4: \u9AD8\u3044\u9806");
+    else if (state.sort.viewSubOrder === "low") labels.push("\u518D\u751F/\u767B\u9332\u8005\u6BD4: \u4F4E\u3044\u9806");
     var f = state.filters;
     if (f.viewsMin || f.viewsMax) {
       var vMin = f.viewsMin ? fmtChipCount(f.viewsMin) : "";

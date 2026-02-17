@@ -5,6 +5,7 @@ window.YTSE.sortManager = (() => {
     dateOrder: "none",
     viewOrder: "none",
     engagementOrder: "none",
+    viewSubOrder: "none",
     sortPriority: "views"
   };
 
@@ -22,7 +23,7 @@ window.YTSE.sortManager = (() => {
   }
 
   function hasActiveSort(sort) {
-    return !!sort && (sort.dateOrder !== "none" || sort.viewOrder !== "none" || sort.engagementOrder !== "none");
+    return !!sort && (sort.dateOrder !== "none" || sort.viewOrder !== "none" || sort.engagementOrder !== "none" || sort.viewSubOrder !== "none");
   }
 
   function safeTime(dateStr) {
@@ -57,11 +58,18 @@ window.YTSE.sortManager = (() => {
         comparators.push((a, b) => Number(a.engagementRate || 0) - Number(b.engagementRate || 0));
       }
     }
+    function addVsrComp() {
+      if (sort.viewSubOrder === "high") {
+        comparators.push((a, b) => Number(b.viewSubRatio || 0) - Number(a.viewSubRatio || 0));
+      } else if (sort.viewSubOrder === "low") {
+        comparators.push((a, b) => Number(a.viewSubRatio || 0) - Number(b.viewSubRatio || 0));
+      }
+    }
 
-    // Cycle order: views → date → engagement → views…
+    // Cycle order: views → date → engagement → viewSub → views…
     // sortPriority picks the first; remaining follow the cycle
-    const cycle = ["views", "date", "engagement"];
-    const adders = { views: addViewComp, date: addDateComp, engagement: addEngComp };
+    const cycle = ["views", "date", "engagement", "viewSub"];
+    const adders = { views: addViewComp, date: addDateComp, engagement: addEngComp, viewSub: addVsrComp };
     const pri = sort.sortPriority || "views";
     const start = cycle.indexOf(pri);
     for (let i = 0; i < cycle.length; i++) {
