@@ -30,7 +30,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
   const defaults = {
     enabled: true,
     autoApply: false,
-    sort: { dateOrder: "none", viewOrder: "none", sortPriority: "views" },
+    sort: { dateOrder: "none", viewOrder: "none", engagementOrder: "none", sortPriority: "views" },
     filters: Object.assign({}, window.YTSE.filterManager.DEFAULT_FILTERS),
     hideHomeShorts: false
   };
@@ -39,6 +39,9 @@ window.YTSE.createDialog = function createDialog(handlers) {
   const overlay = document.createElement("div");
   overlay.id = DIALOG_ID;
   overlay.className = "ytse-dialog-overlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", "ytse-dialog-title");
   overlay.style.display = "none";
 
   const panel = document.createElement("section");
@@ -49,9 +52,11 @@ window.YTSE.createDialog = function createDialog(handlers) {
   const head = document.createElement("header");
   head.className = "ytse-dialog-head";
   const title = document.createElement("h2");
+  title.id = "ytse-dialog-title";
   title.textContent = "YouTube Search Enhancer";
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
+  closeBtn.className = "ytse-close-btn";
   closeBtn.textContent = "\u9589\u3058\u308B";
   closeBtn.addEventListener("click", close);
   const headBtns = document.createElement("div");
@@ -71,18 +76,56 @@ window.YTSE.createDialog = function createDialog(handlers) {
   errorBox.className = "ytse-error";
   panel.appendChild(errorBox);
 
-  // === API Guide ===
+  // === API Guide (Setup Wizard) ===
   const apiGuide = document.createElement("div");
-  apiGuide.className = "ytse-api-guide";
+  apiGuide.className = "ytse-setup-guide";
   apiGuide.style.display = "none";
-  const guideText = document.createElement("p");
-  guideText.textContent = "API\u30AD\u30FC\u3092\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
-  const guideBtn = document.createElement("button");
+
+  var guideTitle = document.createElement("h3");
+  guideTitle.className = "ytse-setup-title";
+  guideTitle.textContent = "\u306F\u3058\u3081\u306B";
+
+  var guideDesc = document.createElement("p");
+  guideDesc.className = "ytse-setup-desc";
+  guideDesc.textContent = "\u3053\u306E\u62E1\u5F35\u6A5F\u80FD\u3092\u4F7F\u3046\u306B\u306F\u3001YouTube Data API v3 \u306E API\u30AD\u30FC\u304C\u5FC5\u8981\u3067\u3059\u3002\u7121\u6599\u3067\u53D6\u5F97\u3067\u304D\u307E\u3059\u3002";
+
+  var guideSteps = document.createElement("ol");
+  guideSteps.className = "ytse-setup-steps";
+  var steps = [
+    "Google Cloud Console \u3067\u30D7\u30ED\u30B8\u30A7\u30AF\u30C8\u3092\u4F5C\u6210",
+    "\u300CAPI\u3068\u30B5\u30FC\u30D3\u30B9\u300D\u2192\u300C\u30E9\u30A4\u30D6\u30E9\u30EA\u300D\u304B\u3089\u300CYouTube Data API v3\u300D\u3092\u6709\u52B9\u5316",
+    "\u300C\u8A8D\u8A3C\u60C5\u5831\u300D\u2192\u300C\u8A8D\u8A3C\u60C5\u5831\u3092\u4F5C\u6210\u300D\u2192\u300CAPI\u30AD\u30FC\u300D\u3092\u9078\u629E",
+    "\u4F5C\u6210\u3055\u308C\u305F\u30AD\u30FC\u3092\u8A2D\u5B9A\u753B\u9762\u306B\u8CBC\u308A\u4ED8\u3051"
+  ];
+  steps.forEach(function (text) {
+    var li = document.createElement("li");
+    li.textContent = text;
+    guideSteps.appendChild(li);
+  });
+
+  var guideBtnRow = document.createElement("div");
+  guideBtnRow.className = "ytse-setup-btn-row";
+
+  var guideBtn = document.createElement("button");
   guideBtn.type = "button";
+  guideBtn.className = "ytse-setup-btn-primary";
   guideBtn.textContent = "\u8A2D\u5B9A\u753B\u9762\u3092\u958B\u304F";
-  guideBtn.addEventListener("click", () => handlers.onOpenOptions && handlers.onOpenOptions());
-  apiGuide.appendChild(guideText);
-  apiGuide.appendChild(guideBtn);
+  guideBtn.addEventListener("click", function () { handlers.onOpenOptions && handlers.onOpenOptions(); });
+
+  var guideConsoleLink = document.createElement("a");
+  guideConsoleLink.className = "ytse-setup-btn-secondary";
+  guideConsoleLink.href = "https://console.cloud.google.com/apis/credentials";
+  guideConsoleLink.target = "_blank";
+  guideConsoleLink.rel = "noopener noreferrer";
+  guideConsoleLink.textContent = "Google Cloud Console";
+
+  guideBtnRow.appendChild(guideBtn);
+  guideBtnRow.appendChild(guideConsoleLink);
+
+  apiGuide.appendChild(guideTitle);
+  apiGuide.appendChild(guideDesc);
+  apiGuide.appendChild(guideSteps);
+  apiGuide.appendChild(guideBtnRow);
   panel.appendChild(apiGuide);
 
   // === Body ===
@@ -150,7 +193,13 @@ window.YTSE.createDialog = function createDialog(handlers) {
     { value: "high", label: "\u591A\u3044\u9806" },
     { value: "low", label: "\u5C11\u306A\u3044\u9806" }
   ]);
+  const engSort = makeSelect("\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8\u7387", [
+    { value: "none", label: "\u6307\u5B9A\u306A\u3057" },
+    { value: "high", label: "\u9AD8\u3044\u9806" },
+    { value: "low", label: "\u4F4E\u3044\u9806" }
+  ]);
   body.appendChild(makeRow2(viewSort.field, dateSort.field));
+  body.appendChild(makeRow2(engSort.field, document.createElement("div")));
 
   // === Sort Limitation Notice ===
   var sortNotice = document.createElement("p");
@@ -160,11 +209,12 @@ window.YTSE.createDialog = function createDialog(handlers) {
   body.appendChild(sortNotice);
 
   function updateSortNotice() {
-    var needsNotice = viewSort.select.value === "low" || dateSort.select.value === "old";
+    var needsNotice = viewSort.select.value === "low" || dateSort.select.value === "old" || engSort.select.value !== "none";
     sortNotice.style.display = needsNotice ? "" : "none";
   }
   viewSort.select.addEventListener("change", updateSortNotice);
   dateSort.select.addEventListener("change", updateSortNotice);
+  engSort.select.addEventListener("change", updateSortNotice);
 
   // === Sort Priority Toggle ===
   var sortPriority = "views";
@@ -174,33 +224,54 @@ window.YTSE.createDialog = function createDialog(handlers) {
   var priorityBtn = document.createElement("button");
   priorityBtn.type = "button";
   priorityBtn.className = "ytse-priority-btn";
+
+  var PRIORITY_LABELS = {
+    views: "\u518D\u751F\u6570\u512A\u5148",
+    date: "\u6295\u7A3F\u65E5\u512A\u5148",
+    engagement: "\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8\u512A\u5148"
+  };
+
+  function getActiveSortKeys() {
+    var keys = [];
+    if (viewSort.select.value !== "none") keys.push("views");
+    if (dateSort.select.value !== "none") keys.push("date");
+    if (engSort.select.value !== "none") keys.push("engagement");
+    return keys;
+  }
+
   function updatePriorityLabel() {
-    priorityBtn.textContent = sortPriority === "views"
-      ? "\u518D\u751F\u6570\u512A\u5148 \u2194 \u6295\u7A3F\u65E5\u512A\u5148"
-      : "\u6295\u7A3F\u65E5\u512A\u5148 \u2194 \u518D\u751F\u6570\u512A\u5148";
-    var bothActive = dateSort.select.value !== "none" && viewSort.select.value !== "none";
-    viewSort.select.classList.toggle("ytse-sort-active", bothActive && sortPriority === "views");
-    dateSort.select.classList.toggle("ytse-sort-active", bothActive && sortPriority === "date");
+    var active = getActiveSortKeys();
+    var parts = active.map(function (key) {
+      return key === sortPriority ? "\u3010" + PRIORITY_LABELS[key] + "\u3011" : PRIORITY_LABELS[key];
+    });
+    priorityBtn.textContent = parts.join(" \u2194 ");
+    viewSort.select.classList.toggle("ytse-sort-active", active.length >= 2 && sortPriority === "views");
+    dateSort.select.classList.toggle("ytse-sort-active", active.length >= 2 && sortPriority === "date");
+    engSort.select.classList.toggle("ytse-sort-active", active.length >= 2 && sortPriority === "engagement");
   }
   updatePriorityLabel();
   priorityBtn.addEventListener("click", function () {
-    sortPriority = sortPriority === "views" ? "date" : "views";
+    var active = getActiveSortKeys();
+    if (active.length < 2) return;
+    var idx = active.indexOf(sortPriority);
+    sortPriority = active[(idx + 1) % active.length];
     updatePriorityLabel();
   });
   priorityRow.appendChild(priorityBtn);
   body.appendChild(priorityRow);
 
   function updatePriorityVisibility() {
-    var bothActive = dateSort.select.value !== "none" && viewSort.select.value !== "none";
-    priorityRow.style.display = bothActive ? "" : "none";
-    if (bothActive) {
-      dateSort.select.blur();
-      viewSort.select.blur();
+    var active = getActiveSortKeys();
+    priorityRow.style.display = active.length >= 2 ? "" : "none";
+    // If current priority is not in active set, reset to first active
+    if (active.length >= 2 && active.indexOf(sortPriority) === -1) {
+      sortPriority = active[0];
     }
     updatePriorityLabel();
   }
   dateSort.select.addEventListener("change", updatePriorityVisibility);
   viewSort.select.addEventListener("change", updatePriorityVisibility);
+  engSort.select.addEventListener("change", updatePriorityVisibility);
 
   // === Filter Section ===
   body.appendChild(makeSectionLabel("\u30D5\u30A3\u30EB\u30BF\u30FC"));
@@ -400,8 +471,13 @@ window.YTSE.createDialog = function createDialog(handlers) {
     onDelete: function (p) { handlers.onDeletePreset && handlers.onDeletePreset(p); }
   });
 
+  var presetError = document.createElement("p");
+  presetError.className = "ytse-error";
+  presetError.style.marginTop = "4px";
+
   presetSection.appendChild(presetTitle);
   presetSection.appendChild(presetRow);
+  presetSection.appendChild(presetError);
   presetSection.appendChild(presetList.root);
   body.appendChild(presetSection);
 
@@ -448,7 +524,9 @@ window.YTSE.createDialog = function createDialog(handlers) {
   });
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && overlay.style.display !== "none") close();
+    if (overlay.style.display === "none") return;
+    if (e.key === "Escape") close();
+    if (e.key === "Tab") trapFocus(e);
   });
 
   // === Preset Matching ===
@@ -544,6 +622,7 @@ window.YTSE.createDialog = function createDialog(handlers) {
       sort: {
         dateOrder: dateSort.select.value,
         viewOrder: viewSort.select.value,
+        engagementOrder: engSort.select.value,
         sortPriority: sortPriority
       },
       filters: {
@@ -572,9 +651,11 @@ window.YTSE.createDialog = function createDialog(handlers) {
     autoApplyToggle.setValue(!!s.autoApply);
     dateSort.select.value = s.sort.dateOrder || "none";
     viewSort.select.value = s.sort.viewOrder || "none";
+    engSort.select.value = s.sort.engagementOrder || "none";
     sortPriority = s.sort.sortPriority || "views";
     updatePriorityLabel();
     updatePriorityVisibility();
+    updateSortNotice();
 
     // Views preset
     var vp = findViewsPreset(s.filters);
@@ -644,10 +725,36 @@ window.YTSE.createDialog = function createDialog(handlers) {
 
   function close() {
     overlay.style.display = "none";
+    if (_previousFocus) {
+      try { _previousFocus.focus(); } catch (_) {}
+      _previousFocus = null;
+    }
+  }
+
+  var _previousFocus = null;
+
+  function trapFocus(e) {
+    if (overlay.style.display === "none") return;
+    var focusable = panel.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    if (!focusable.length) return;
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 
   function open() {
+    _previousFocus = document.activeElement;
     overlay.style.display = "flex";
+    var focusTarget = panel.querySelector("button, input, select");
+    if (focusTarget) focusTarget.focus();
   }
 
   // === Event Handlers ===
@@ -655,11 +762,21 @@ window.YTSE.createDialog = function createDialog(handlers) {
   presetSave.addEventListener("click", function () {
     var name = presetName.value.trim();
     if (!name) {
-      errorBox.textContent = "\u30D7\u30EA\u30BB\u30C3\u30C8\u540D\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
+      presetError.textContent = "\u30D7\u30EA\u30BB\u30C3\u30C8\u540D\u3092\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
       return;
     }
-    errorBox.textContent = "";
-    if (handlers.onSavePreset) handlers.onSavePreset(name, getState());
+    presetError.textContent = "";
+    if (handlers.onSavePreset) {
+      try {
+        Promise.resolve(handlers.onSavePreset(name, getState())).catch(function (err) {
+          presetError.textContent = "\u30D7\u30EA\u30BB\u30C3\u30C8\u306E\u4FDD\u5B58\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002";
+          console.error("[YTSE] preset save failed:", err);
+        });
+      } catch (err) {
+        presetError.textContent = "\u30D7\u30EA\u30BB\u30C3\u30C8\u306E\u4FDD\u5B58\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002";
+        console.error("[YTSE] preset save failed:", err);
+      }
+    }
     presetName.value = "";
   });
 

@@ -43,6 +43,27 @@
     }
   }
 
+  function showInvalidatedBanner() {
+    if (document.getElementById("ytse-invalidated-banner")) return;
+    var banner = document.createElement("div");
+    banner.id = "ytse-invalidated-banner";
+    banner.className = "ytse-invalidated-banner";
+    var text = document.createElement("span");
+    text.textContent = "\u62E1\u5F35\u6A5F\u80FD\u304C\u66F4\u65B0\u3055\u308C\u307E\u3057\u305F\u3002\u30DA\u30FC\u30B8\u3092\u518D\u8AAD\u307F\u8FBC\u307F\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
+    var reloadBtn = document.createElement("button");
+    reloadBtn.type = "button";
+    reloadBtn.textContent = "\u518D\u8AAD\u307F\u8FBC\u307F";
+    reloadBtn.addEventListener("click", function () { location.reload(); });
+    var dismissBtn = document.createElement("button");
+    dismissBtn.type = "button";
+    dismissBtn.textContent = "\u2715";
+    dismissBtn.addEventListener("click", function () { banner.remove(); });
+    banner.appendChild(text);
+    banner.appendChild(reloadBtn);
+    banner.appendChild(dismissBtn);
+    document.body.appendChild(banner);
+  }
+
   function cleanupOnInvalidation() {
     if (observer) {
       observer.disconnect();
@@ -52,6 +73,7 @@
       clearTimeout(mutationTimer);
       mutationTimer = null;
     }
+    showInvalidatedBanner();
   }
 
   function storageGetLocal(keys) {
@@ -133,43 +155,112 @@
     filterBadge.style.display = active ? "inline-block" : "none";
   }
 
+  function fmtChipCount(n) {
+    var v = Number(n);
+    if (v >= 100000000) return (v / 100000000).toFixed(1).replace(/\.0$/, "") + "\u5104";
+    if (v >= 10000) return (v / 10000).toFixed(1).replace(/\.0$/, "") + "\u4E07";
+    return v.toLocaleString();
+  }
+
+  function buildChipLabels() {
+    var labels = [];
+    if (state.sort.viewOrder === "high") labels.push("\u518D\u751F\u6570: \u591A\u3044\u9806");
+    else if (state.sort.viewOrder === "low") labels.push("\u518D\u751F\u6570: \u5C11\u306A\u3044\u9806");
+    if (state.sort.dateOrder === "new") labels.push("\u6295\u7A3F\u65E5: \u65B0\u3057\u3044\u9806");
+    else if (state.sort.dateOrder === "old") labels.push("\u6295\u7A3F\u65E5: \u53E4\u3044\u9806");
+    if (state.sort.engagementOrder === "high") labels.push("\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8: \u9AD8\u3044\u9806");
+    else if (state.sort.engagementOrder === "low") labels.push("\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8: \u4F4E\u3044\u9806");
+    var f = state.filters;
+    if (f.viewsMin || f.viewsMax) {
+      var vMin = f.viewsMin ? fmtChipCount(f.viewsMin) : "";
+      var vMax = f.viewsMax ? fmtChipCount(f.viewsMax) : "";
+      if (vMin && vMax) labels.push("\u518D\u751F\u6570: " + vMin + "\u301C" + vMax + "\u56DE");
+      else if (vMin) labels.push("\u518D\u751F\u6570: " + vMin + "\u56DE\u4EE5\u4E0A");
+      else if (vMax) labels.push("\u518D\u751F\u6570: " + vMax + "\u56DE\u4EE5\u4E0B");
+    }
+    if (f.uploadDate && f.uploadDate !== "none") {
+      var dl = { today: "\u4ECA\u65E5", thisWeek: "\u4ECA\u9031", thisMonth: "\u4ECA\u6708", thisYear: "\u4ECA\u5E74",
+        within1w: "1\u9031\u9593\u4EE5\u5185", within1m: "1\u30F6\u6708\u4EE5\u5185", within3m: "3\u30F6\u6708\u4EE5\u5185",
+        within6m: "\u534A\u5E74\u4EE5\u5185", within1y: "1\u5E74\u4EE5\u5185", custom: "\u30AB\u30B9\u30BF\u30E0\u671F\u9593" };
+      labels.push("\u6295\u7A3F\u65E5: " + (dl[f.uploadDate] || f.uploadDate));
+    }
+    if (f.videoType && f.videoType !== "all") {
+      labels.push(f.videoType === "shorts" ? "\u30B7\u30E7\u30FC\u30C8\u52D5\u753B" : "\u6A2A\u52D5\u753B");
+    }
+    if (f.durationMin || f.durationMax) {
+      if (f.durationMin && f.durationMax) labels.push("\u9577\u3055: " + f.durationMin + "\u301C" + f.durationMax + "\u5206");
+      else if (f.durationMin) labels.push("\u9577\u3055: " + f.durationMin + "\u5206\u4EE5\u4E0A");
+      else if (f.durationMax) labels.push("\u9577\u3055: " + f.durationMax + "\u5206\u4EE5\u4E0B");
+    }
+    if (f.subscriberMin || f.subscriberMax) {
+      var sMin = f.subscriberMin ? fmtChipCount(f.subscriberMin) : "";
+      var sMax = f.subscriberMax ? fmtChipCount(f.subscriberMax) : "";
+      if (sMin && sMax) labels.push("\u767B\u9332\u8005: " + sMin + "\u301C" + sMax + "\u4EBA");
+      else if (sMin) labels.push("\u767B\u9332\u8005: " + sMin + "\u4EBA\u4EE5\u4E0A");
+      else if (sMax) labels.push("\u767B\u9332\u8005: " + sMax + "\u4EBA\u4EE5\u4E0B");
+    }
+    if (f.japaneseOnly) labels.push("\u65E5\u672C\u8A9E\u306E\u307F");
+    if (f.excludeKeywords) labels.push("\u9664\u5916: " + f.excludeKeywords);
+    return labels;
+  }
+
   async function refreshApiKeyStatus() {
     const res = await sendMessage("ytse:getApiKeyStatus");
     state.apiKeyConfigured = !!(res && res.ok && res.configured);
   }
 
-  function ensureFilterButton() {
-    const mount = firstMatch(ns.selectors.filterButtonMountCandidates || []);
-    if (!mount) return;
+  async function openFilterDialog() {
+    await refreshApiKeyStatus();
+    const presets = await ns.presetManager.listPresets();
+    dialog.setPresets(presets);
+    dialog.setState({
+      enabled: state.enabled,
+      autoApply: state.autoApply,
+      sort: state.sort,
+      filters: state.filters,
+      hideHomeShorts: state.hideHomeShorts
+    });
+    dialog.setApiMissing(!state.apiKeyConfigured);
+    dialog.open();
+  }
 
-    if (filterButton && filterButton.isConnected) return;
+  function ensureFilterButton() {
+    const refEl = document.querySelector(ns.selectors.filterButtonMountRef || "#voice-search-button");
+    const correctParent = refEl ? refEl.parentElement : null;
+    const isInCorrectPlace = filterButton && filterButton.isConnected
+      && correctParent && filterButton.parentElement === correctParent;
+
+    if (isInCorrectPlace) return;
+
+    // Remove old button if it exists in the wrong place
+    if (filterButton && filterButton.isConnected) {
+      filterButton.remove();
+    }
 
     filterButton = document.createElement("button");
     filterButton.type = "button";
     filterButton.className = "ytse-filter-button";
-    filterButton.textContent = "Enhancer";
+    filterButton.textContent = "\u691C\u7D22\u30AA\u30D7\u30B7\u30E7\u30F3";
 
     filterBadge = document.createElement("span");
     filterBadge.className = "ytse-filter-badge";
     filterBadge.style.display = "none";
     filterButton.appendChild(filterBadge);
 
-    filterButton.addEventListener("click", async () => {
-      await refreshApiKeyStatus();
-      const presets = await ns.presetManager.listPresets();
-      dialog.setPresets(presets);
-      dialog.setState({
-        enabled: state.enabled,
-        autoApply: state.autoApply,
-        sort: state.sort,
-        filters: state.filters,
-        hideHomeShorts: state.hideHomeShorts
-      });
-      dialog.setApiMissing(!state.apiKeyConfigured);
-      dialog.open();
-    });
+    filterButton.addEventListener("click", openFilterDialog);
 
-    mount.appendChild(filterButton);
+    if (refEl && correctParent) {
+      correctParent.insertBefore(filterButton, refEl.nextSibling);
+    } else {
+      const fallback = document.querySelector(ns.selectors.filterButtonMountFallback || "ytd-masthead #center");
+      if (fallback) {
+        fallback.appendChild(filterButton);
+      } else {
+        filterButton.classList.add("ytse-floating-btn");
+        document.body.appendChild(filterButton);
+      }
+    }
+
     updateBadge();
   }
 
@@ -190,6 +281,7 @@
       onLoadMore: handleLoadMore,
       hasMore: !!state.nextPageToken
     });
+    ns.resultRenderer.setChips(buildChipLabels());
     updateBadge();
   }
 
@@ -269,10 +361,21 @@
         relevanceLanguage: lang
       });
 
-      if (!res || !res.ok) return false;
+      if (!res || !res.ok) {
+        if (res && /quota|rateLimitExceeded/i.test(res.error || "")) {
+          showRateLimitError(true);
+        }
+        return false;
+      }
 
+      const MAX_RAW_ITEMS = 500;
       state.rawItems = dedupe([...(state.rawItems || []), ...(res.data.items || [])]);
-      state.nextPageToken = res.data.nextPageToken || null;
+      if (state.rawItems.length > MAX_RAW_ITEMS) {
+        state.rawItems = state.rawItems.slice(0, MAX_RAW_ITEMS);
+        state.nextPageToken = null;
+      } else {
+        state.nextPageToken = res.data.nextPageToken || null;
+      }
 
       const key = ns.cacheManager.makeKey(state.query, apiOrder, lang);
       ns.cacheManager.appendPage(key, res.data.items || [], state.nextPageToken);
@@ -387,7 +490,12 @@
         return;
       }
       const force = prevApiOrder !== nextApiOrder || prevLang !== nextLang || !state.rawItems.length;
-      await runSearch(force);
+      if (force) {
+        await runSearch(true);
+      } else if (state.rawItems.length) {
+        await renderResults();
+        await ensureMinimumResults();
+      }
       applyHomeVisibility();
     });
   }
@@ -511,6 +619,7 @@
           await applyDialogState(next);
         } catch (e) {
           console.error("[YTSE] apply failed:", e);
+          try { ns.resultRenderer.restoreNative(); } catch (_) {}
         }
       },
       onReset: async (next) => {
@@ -572,6 +681,25 @@
       ns.resultRenderer.restoreNative();
     }
   }
+
+  // Listen for popup messages
+  try {
+    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      if (msg && msg.type === "ytse:openDialog") {
+        if (dialog) openFilterDialog();
+        sendResponse({ ok: true });
+      }
+      if (msg && msg.type === "ytse:setEnabled") {
+        state.enabled = !!msg.enabled;
+        if (!state.enabled) {
+          ns.resultRenderer.restoreNative();
+        } else if (ns.searchInterceptor.isSearchResults()) {
+          runSearch(false).catch(() => {});
+        }
+        sendResponse({ ok: true });
+      }
+    });
+  } catch (_) {}
 
   async function init() {
     try {

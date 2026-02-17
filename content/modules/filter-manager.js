@@ -173,7 +173,7 @@ window.YTSE.filterManager = (() => {
       if (!matchUploadDate(item.publishedAt, f.uploadDate)) return false;
       if (f.uploadDate === "custom" && !matchDateRange(item.publishedAt, f.dateFrom, f.dateTo)) return false;
 
-      const isShort = item.url && item.url.includes("/shorts/");
+      const isShort = !!item.isShort || (item.url && item.url.includes("/shorts/"));
       if (f.videoType === "shorts" && !isShort) return false;
       if (f.videoType === "regular" && isShort) return false;
 

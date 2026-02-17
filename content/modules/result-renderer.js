@@ -4,6 +4,7 @@ window.YTSE.resultRenderer = (() => {
   let root = null;
   let listEl = null;
   let countEl = null;
+  let chipsEl = null;
   let moreBtn = null;
   let nativeContainer = null;
   let originalDisplay = "";
@@ -17,7 +18,7 @@ window.YTSE.resultRenderer = (() => {
   }
 
   function clearChildren(el) {
-    while (el.firstChild) el.removeChild(el.firstChild);
+    el.replaceChildren();
   }
 
   function formatViews(v) {
@@ -46,6 +47,35 @@ window.YTSE.resultRenderer = (() => {
     return d.toLocaleDateString("ja-JP");
   }
 
+  function formatEngagement(rate) {
+    if (rate <= 0) return null;
+    const pct = rate * 100;
+    if (pct >= 10) return pct.toFixed(1) + "%";
+    if (pct >= 1) return pct.toFixed(2) + "%";
+    return pct.toFixed(3) + "%";
+  }
+
+  function formatViewSubRatio(ratio) {
+    if (ratio < 0) return null;
+    if (ratio >= 100) return "x" + Math.round(ratio);
+    if (ratio >= 10) return "x" + ratio.toFixed(1);
+    return "x" + ratio.toFixed(2);
+  }
+
+  function engagementRank(rate, avg) {
+    if (rate <= 0 || avg <= 0) return "";
+    if (rate >= avg * 2) return "high";
+    if (rate >= avg * 0.8) return "mid";
+    return "low";
+  }
+
+  function viewSubRank(ratio, avg) {
+    if (ratio < 0 || avg <= 0) return "";
+    if (ratio >= avg * 2) return "high";
+    if (ratio >= avg * 0.8) return "mid";
+    return "low";
+  }
+
   function ensureRoot() {
     const selectors = window.YTSE.selectors;
     const primary = firstMatch(selectors.searchPrimaryCandidates || []);
@@ -60,6 +90,10 @@ window.YTSE.resultRenderer = (() => {
       countEl = document.createElement("div");
       countEl.className = "ytse-result-count";
       root.appendChild(countEl);
+
+      chipsEl = document.createElement("div");
+      chipsEl.className = "ytse-filter-chips";
+      root.appendChild(chipsEl);
 
       listEl = document.createElement("div");
       listEl.className = "ytse-list";
@@ -88,21 +122,23 @@ window.YTSE.resultRenderer = (() => {
     root = null;
     listEl = null;
     countEl = null;
+    chipsEl = null;
     moreBtn = null;
     nativeContainer = null;
   }
 
-  function makeCard(item, blockedSet, onToggleBlock) {
+  function makeCard(item, blockedSet, onToggleBlock, avgEngagement, avgViewSub) {
     const card = document.createElement("article");
     card.className = "ytse-card";
 
     const thumbLink = document.createElement("a");
     thumbLink.className = "ytse-thumb-link";
-    thumbLink.href = item.url;
+    thumbLink.href = item.url && item.url.startsWith("https://www.youtube.com/") ? item.url : "#";
 
     const img = document.createElement("img");
     img.className = "ytse-thumb";
-    img.src = item.thumbnailUrl || "";
+    const thumbUrl = item.thumbnailUrl || "";
+    img.src = /^https:\/\/(i\.ytimg\.com|yt3\.ggpht\.com|i[0-9]*\.ytimg\.com)\//.test(thumbUrl) ? thumbUrl : "";
     img.alt = item.title || "";
     img.loading = "lazy";
     thumbLink.appendChild(img);
@@ -117,7 +153,7 @@ window.YTSE.resultRenderer = (() => {
 
     const title = document.createElement("a");
     title.className = "ytse-title";
-    title.href = item.url;
+    title.href = item.url && item.url.startsWith("https://www.youtube.com/") ? item.url : "#";
     title.textContent = item.title || "(タイトルなし)";
 
     const channelRow = document.createElement("div");
@@ -125,7 +161,8 @@ window.YTSE.resultRenderer = (() => {
 
     const channel = document.createElement("a");
     channel.className = "ytse-channel";
-    channel.href = `https://www.youtube.com/channel/${item.channelId}`;
+    const safeChId = /^UC[a-zA-Z0-9_-]+$/.test(item.channelId) ? item.channelId : "";
+    channel.href = safeChId ? `https://www.youtube.com/channel/${safeChId}` : "#";
     channel.textContent = item.channelTitle || "";
 
     const blockBtn = document.createElement("button");
@@ -138,7 +175,7 @@ window.YTSE.resultRenderer = (() => {
 
     const meta = document.createElement("div");
     meta.className = "ytse-meta";
-    meta.textContent = `${formatViews(item.viewCount)} ・ ${formatDate(item.publishedAt)}`;
+    meta.textContent = `${formatViews(item.viewCount)} \u30FB ${formatDate(item.publishedAt)}`;
 
     channelRow.appendChild(channel);
 
@@ -155,9 +192,49 @@ window.YTSE.resultRenderer = (() => {
     body.appendChild(channelRow);
     body.appendChild(meta);
 
+    // Analytics metrics row
+    const metrics = document.createElement("div");
+    metrics.className = "ytse-metrics";
+
+    const engText = formatEngagement(item.engagementRate);
+    if (engText) {
+      const engBadge = document.createElement("span");
+      const rank = engagementRank(item.engagementRate, avgEngagement);
+      engBadge.className = "ytse-metric ytse-metric-eng" + (rank ? " ytse-rank-" + rank : "");
+      engBadge.textContent = engText;
+      engBadge.title = `\u30A8\u30F3\u30B2\u30FC\u30B8\u30E1\u30F3\u30C8\u7387 (\u3044\u3044\u306D${Number(item.likeCount || 0).toLocaleString()} + \u30B3\u30E1\u30F3\u30C8${Number(item.commentCount || 0).toLocaleString()}) / \u518D\u751F${Number(item.viewCount || 0).toLocaleString()}`;
+      metrics.appendChild(engBadge);
+    }
+
+    const vsrText = formatViewSubRatio(item.viewSubRatio);
+    if (vsrText) {
+      const vsrBadge = document.createElement("span");
+      const rank = viewSubRank(item.viewSubRatio, avgViewSub);
+      vsrBadge.className = "ytse-metric ytse-metric-vsr" + (rank ? " ytse-rank-" + rank : "");
+      vsrBadge.textContent = vsrText;
+      vsrBadge.title = `\u518D\u751F/\u767B\u9332\u8005\u6BD4 (${Number(item.viewCount || 0).toLocaleString()}\u56DE / ${Number(item.subscriberCount || 0).toLocaleString()}\u4EBA)`;
+      metrics.appendChild(vsrBadge);
+    }
+
+    if (metrics.childNodes.length > 0) {
+      body.appendChild(metrics);
+    }
+
     card.appendChild(thumbLink);
     card.appendChild(body);
     return card;
+  }
+
+  function computeAverages(items) {
+    let engSum = 0, engCount = 0, vsrSum = 0, vsrCount = 0;
+    (items || []).forEach((it) => {
+      if (it.engagementRate > 0) { engSum += it.engagementRate; engCount++; }
+      if (it.viewSubRatio > 0) { vsrSum += it.viewSubRatio; vsrCount++; }
+    });
+    return {
+      avgEngagement: engCount > 0 ? engSum / engCount : 0,
+      avgViewSub: vsrCount > 0 ? vsrSum / vsrCount : 0
+    };
   }
 
   function render({ items, totalCount, blockedSet, onToggleBlock, onLoadMore, hasMore }) {
@@ -174,10 +251,15 @@ window.YTSE.resultRenderer = (() => {
     if (!items || !items.length) {
       const empty = document.createElement("p");
       empty.className = "ytse-empty";
-      empty.textContent = "条件に一致する結果がありません。";
+      empty.textContent = excluded > 0
+        ? "\u6761\u4EF6\u306B\u4E00\u81F4\u3059\u308B\u7D50\u679C\u304C\u3042\u308A\u307E\u305B\u3093\u3002\u30D5\u30A3\u30EB\u30BF\u30FC\u6761\u4EF6\u3092\u7DE9\u3081\u3066\u307F\u3066\u304F\u3060\u3055\u3044\u3002"
+        : "\u6761\u4EF6\u306B\u4E00\u81F4\u3059\u308B\u7D50\u679C\u304C\u3042\u308A\u307E\u305B\u3093\u3002";
       listEl.appendChild(empty);
     } else {
-      items.forEach((item) => listEl.appendChild(makeCard(item, blockedSet, onToggleBlock)));
+      const { avgEngagement, avgViewSub } = computeAverages(items);
+      const frag = document.createDocumentFragment();
+      items.forEach((item) => frag.appendChild(makeCard(item, blockedSet, onToggleBlock, avgEngagement, avgViewSub)));
+      listEl.appendChild(frag);
     }
 
     if (hasMore) {
@@ -194,6 +276,7 @@ window.YTSE.resultRenderer = (() => {
   function renderGuide(message, onOpenOptions) {
     if (!ensureRoot()) return;
     clearChildren(listEl);
+    clearChildren(chipsEl);
     countEl.textContent = "0 件の結果";
 
     const p = document.createElement("p");
@@ -216,6 +299,7 @@ window.YTSE.resultRenderer = (() => {
   function renderLoading() {
     if (!ensureRoot()) return;
     clearChildren(listEl);
+    clearChildren(chipsEl);
     countEl.textContent = "";
 
     const spinner = document.createElement("div");
@@ -236,10 +320,22 @@ window.YTSE.resultRenderer = (() => {
     moreBtn.style.display = "none";
   }
 
+  function setChips(labels) {
+    if (!chipsEl) return;
+    clearChildren(chipsEl);
+    (labels || []).forEach(function (text) {
+      var chip = document.createElement("span");
+      chip.className = "ytse-chip";
+      chip.textContent = text;
+      chipsEl.appendChild(chip);
+    });
+  }
+
   return {
     render,
     renderGuide,
     renderLoading,
-    restoreNative
+    restoreNative,
+    setChips
   };
 })();

@@ -1,0 +1,10 @@
+{
+  "extensionName": {
+    "message": "YouTube Search Enhancer",
+    "description": "Extension name displayed in the Chrome Web Store and browser"
+  },
+  "extensionDescription": {
+    "message": "YouTube検索を強化：再生数・時間・日付でのソート・フィルター、チャンネルブロック機能を追加します。",
+    "description": "Extension description displayed in the Chrome Web Store"
+  }
+}

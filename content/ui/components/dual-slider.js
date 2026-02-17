@@ -81,6 +81,14 @@ window.YTSE.ui.createDualSlider = function createDualSlider(config) {
   thumbMax.setAttribute("aria-valuemax", hi);
   track.appendChild(thumbMax);
 
+  var tooltipMin = document.createElement("div");
+  tooltipMin.className = "ytse-ds-tooltip";
+  track.appendChild(tooltipMin);
+
+  var tooltipMax = document.createElement("div");
+  tooltipMax.className = "ytse-ds-tooltip";
+  track.appendChild(tooltipMax);
+
   root.appendChild(track);
 
   // --- Inputs Row ---
@@ -146,6 +154,10 @@ window.YTSE.ui.createDualSlider = function createDualSlider(config) {
     thumbMax.style.left = pMax + "%";
     thumbMin.setAttribute("aria-valuenow", curMin);
     thumbMax.setAttribute("aria-valuenow", curMax);
+    tooltipMin.style.left = pMin + "%";
+    tooltipMin.textContent = fmt(curMin) + (unit ? " " + unit : "");
+    tooltipMax.style.left = pMax + "%";
+    tooltipMax.textContent = fmt(curMax) + (unit ? " " + unit : "");
   }
 
   function syncInputs() {
@@ -164,10 +176,12 @@ window.YTSE.ui.createDualSlider = function createDualSlider(config) {
 
   // --- Drag ---
   function startDrag(thumb, isMax) {
+    var tooltip = isMax ? tooltipMax : tooltipMin;
     return function (e) {
       e.preventDefault();
       var rect = track.getBoundingClientRect();
       thumb.classList.add("ytse-ds-active");
+      tooltip.classList.add("ytse-ds-tooltip-visible");
 
       function move(ev) {
         var clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
@@ -187,6 +201,7 @@ window.YTSE.ui.createDualSlider = function createDualSlider(config) {
 
       function up() {
         thumb.classList.remove("ytse-ds-active");
+        tooltip.classList.remove("ytse-ds-tooltip-visible");
         document.removeEventListener("mousemove", move);
         document.removeEventListener("mouseup", up);
         document.removeEventListener("touchmove", move);

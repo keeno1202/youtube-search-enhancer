@@ -5,7 +5,15 @@
   const MODE_KEY = "ytse_blocked_channels_mode";
 
   function storageGet(area, keys) {
-    return new Promise((resolve) => chrome.storage[area].get(keys, resolve));
+    return new Promise((resolve) => {
+      chrome.storage[area].get(keys, (result) => {
+        if (chrome.runtime.lastError) {
+          resolve({});
+          return;
+        }
+        resolve(result);
+      });
+    });
   }
 
   function storageSet(area, obj) {
@@ -19,7 +27,13 @@
 
   function sendMessage(type, payload) {
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type, payload }, (res) => resolve(res || { ok: false }));
+      chrome.runtime.sendMessage({ type, payload }, (res) => {
+        if (chrome.runtime.lastError) {
+          resolve({ ok: false, error: chrome.runtime.lastError.message });
+          return;
+        }
+        resolve(res || { ok: false });
+      });
     });
   }
 
@@ -29,6 +43,45 @@
 
   let fullList = [];
   let currentFilter = "";
+
+  // --- Toast notification ---
+  function showToast(message, type) {
+    var container = el("toast");
+    var item = document.createElement("div");
+    item.className = "toast-item" + (type ? " toast-" + type : "");
+    item.textContent = message;
+    container.appendChild(item);
+    setTimeout(function () {
+      item.classList.add("toast-out");
+      item.addEventListener("animationend", function () { item.remove(); });
+    }, 3000);
+  }
+
+  // --- Inline confirm dialog ---
+  function showConfirm(message) {
+    return new Promise(function (resolve) {
+      var overlay = el("confirmOverlay");
+      var msg = el("confirmMsg");
+      var okBtn = el("confirmOk");
+      var cancelBtn = el("confirmCancel");
+      msg.textContent = message;
+      overlay.style.display = "flex";
+
+      function cleanup() {
+        overlay.style.display = "none";
+        okBtn.removeEventListener("click", onOk);
+        cancelBtn.removeEventListener("click", onCancel);
+        overlay.removeEventListener("click", onOverlay);
+      }
+      function onOk() { cleanup(); resolve(true); }
+      function onCancel() { cleanup(); resolve(false); }
+      function onOverlay(e) { if (e.target === overlay) { cleanup(); resolve(false); } }
+
+      okBtn.addEventListener("click", onOk);
+      cancelBtn.addEventListener("click", onCancel);
+      overlay.addEventListener("click", onOverlay);
+    });
+  }
 
   async function loadApiKey() {
     const d = await storageGet("local", API_KEY);
@@ -105,7 +158,8 @@
 
       const nameLink = document.createElement("a");
       nameLink.className = "channel-link";
-      nameLink.href = `https://www.youtube.com/channel/${item.channelId}`;
+      const safeChId = /^UC[a-zA-Z0-9_-]+$/.test(item.channelId) ? item.channelId : "";
+      nameLink.href = safeChId ? `https://www.youtube.com/channel/${safeChId}` : "#";
       nameLink.target = "_blank";
       nameLink.rel = "noopener noreferrer";
       nameLink.textContent = item.channelTitle || item.channelId;
@@ -113,8 +167,9 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = "解除";
-      btn.addEventListener("click", () => {
-        if (!confirm(`「${item.channelTitle || item.channelId}」のブロックを解除しますか？`)) return;
+      btn.addEventListener("click", async () => {
+        var ok = await showConfirm(`「${item.channelTitle || item.channelId}」のブロックを解除しますか？`);
+        if (!ok) return;
         removeBlocked(item.channelId).catch((e) => {
           console.error(e);
         });
@@ -134,7 +189,7 @@
 
   function exportBlockList() {
     if (!fullList.length) {
-      alert("エクスポートするブロックリストがありません。");
+      showToast("エクスポートするブロックリストがありません。", "error");
       return;
     }
     const data = JSON.stringify(fullList, null, 2);
@@ -143,7 +198,10 @@
     const a = document.createElement("a");
     a.href = url;
     a.download = `ytse-blocklist-${new Date().toISOString().slice(0, 10)}.json`;
+    a.style.display = "none";
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
 
@@ -152,12 +210,21 @@
       const text = await file.text();
       const imported = JSON.parse(text);
       if (!Array.isArray(imported)) {
-        alert("無効なファイル形式です。");
+        showToast("無効なファイル形式です。", "error");
         return;
       }
-      const valid = imported.filter((x) => x && x.channelId);
+      const MAX_IMPORT = 5000;
+      const CH_ID_RE = /^UC[a-zA-Z0-9_-]+$/;
+      const valid = imported
+        .filter((x) => x && typeof x.channelId === "string" && CH_ID_RE.test(x.channelId))
+        .slice(0, MAX_IMPORT)
+        .map((x) => ({
+          channelId: x.channelId,
+          channelTitle: String(x.channelTitle || "").slice(0, 200),
+          blockedAt: typeof x.blockedAt === "number" ? x.blockedAt : Date.now()
+        }));
       if (!valid.length) {
-        alert("有効なブロックデータが含まれていません。");
+        showToast("有効なブロックデータが含まれていません。", "error");
         return;
       }
 
@@ -183,15 +250,22 @@
       }
 
       await renderBlocked();
-      alert(`インポート完了: ${added} 件追加（重複 ${valid.length - added} 件スキップ）`);
+      showToast(`インポート完了: ${added} 件追加（重複 ${valid.length - added} 件スキップ）`, "success");
     } catch (e) {
-      alert(`インポート失敗: ${e.message}`);
+      showToast(`インポート失敗: ${e.message}`, "error");
     }
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
     await loadApiKey();
     await renderBlocked();
+
+    el("toggleKey").addEventListener("click", () => {
+      const input = el("apiKey");
+      const isPassword = input.type === "password";
+      input.type = isPassword ? "text" : "password";
+      el("toggleKey").textContent = isPassword ? "🔒" : "👁";
+    });
 
     el("saveBtn").addEventListener("click", () => {
       saveApiKey().catch((e) => {

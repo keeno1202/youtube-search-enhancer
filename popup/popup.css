@@ -1,0 +1,108 @@
+body {
+  margin: 0;
+  font-family: Roboto, "Noto Sans JP", sans-serif;
+  min-width: 220px;
+}
+
+.popup-wrap {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popup-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  color: #0f0f0f;
+}
+
+.popup-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.popup-toggle-label {
+  font-size: 13px;
+  color: #333;
+}
+
+.popup-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+}
+
+.popup-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.popup-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: #ccc;
+  border-radius: 11px;
+  transition: background 0.2s;
+}
+
+.popup-slider::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.popup-switch input:checked + .popup-slider {
+  background: #065fd4;
+}
+
+.popup-switch input:checked + .popup-slider::before {
+  transform: translateX(18px);
+}
+
+.popup-btn {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid #d8d8d8;
+  border-radius: 8px;
+  background: #f2f2f2;
+  color: #0f0f0f;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+  text-align: center;
+  font-family: inherit;
+}
+
+.popup-btn:hover {
+  background: #e0e0e0;
+}
+
+.popup-btn-primary {
+  background: #065fd4;
+  color: #fff;
+  border-color: #065fd4;
+}
+
+.popup-btn-primary:hover {
+  background: #0553b8;
+}
+
+.popup-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

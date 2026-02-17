@@ -1,11 +1,8 @@
 window.YTSE = window.YTSE || {};
 
 window.YTSE.selectors = {
-  filterButtonMountCandidates: [
-    "#end #buttons",
-    "ytd-masthead #end",
-    "#container.ytd-searchbox"
-  ],
+  filterButtonMountRef: "#voice-search-button",
+  filterButtonMountFallback: "ytd-masthead #center",
   searchPrimaryCandidates: [
     "ytd-two-column-search-results-renderer #primary",
     "ytd-search #primary"

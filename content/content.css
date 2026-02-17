@@ -22,17 +22,22 @@ html[dark] {
 
 .ytse-filter-button {
   margin-left: 8px;
-  padding: 8px 16px;
+  padding: 0 16px;
+  height: 40px;
   border: 1px solid var(--ytse-border);
   background: var(--ytse-btn-bg);
   color: var(--ytse-btn-fg);
-  border-radius: 18px;
+  border-radius: 20px;
   cursor: pointer;
   position: relative;
   font-family: Roboto, sans-serif;
   font-size: 14px;
   font-weight: 500;
   transition: background 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 40px;
+  vertical-align: middle;
 }
 
 .ytse-filter-button:hover {
@@ -45,8 +50,8 @@ html[dark] {
   background: var(--ytse-accent);
   border-radius: 50%;
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 6px;
+  right: 6px;
 }
 
 #ytse-results-root {
@@ -149,6 +154,52 @@ html[dark] {
   font-size: 13px;
 }
 
+.ytse-metrics {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.ytse-metric {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--ytse-border);
+  color: var(--ytse-muted);
+  cursor: default;
+}
+
+.ytse-metric-eng::before {
+  content: "\2764\FE0F ";
+  font-size: 10px;
+}
+
+.ytse-metric-vsr::before {
+  content: "\1F4C8 ";
+  font-size: 10px;
+}
+
+.ytse-rank-high {
+  border-color: #2e7d32;
+  color: #4caf50;
+  background: rgba(76, 175, 80, 0.08);
+}
+
+.ytse-rank-mid {
+  border-color: var(--ytse-border);
+  color: var(--ytse-muted);
+}
+
+.ytse-rank-low {
+  border-color: #c62828;
+  color: #ef5350;
+  background: rgba(239, 83, 80, 0.08);
+}
+
 .ytse-home-block-btn {
   border: 1px solid var(--ytse-border);
   background: transparent;
@@ -237,6 +288,80 @@ html[dark] {
   color: var(--ytse-muted);
   font-size: 14px;
   margin: 8px 0 0;
+}
+
+/* === Filter Chips === */
+.ytse-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.ytse-filter-chips:empty {
+  display: none;
+}
+
+.ytse-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: var(--ytse-btn-bg);
+  border: 1px solid var(--ytse-border);
+  border-radius: 12px;
+  font-size: 11px;
+  color: var(--ytse-muted);
+  white-space: nowrap;
+}
+
+/* === Context Invalidated Banner === */
+.ytse-invalidated-banner {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100001;
+  background: var(--ytse-card-bg, #fff);
+  color: var(--ytse-fg, #0f0f0f);
+  border: 1px solid var(--ytse-border, #d8d8d8);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.ytse-invalidated-banner button {
+  border: none;
+  border-radius: 14px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: Roboto, sans-serif;
+  white-space: nowrap;
+}
+
+.ytse-invalidated-banner button:first-of-type {
+  background: var(--ytse-accent, #065fd4);
+  color: #fff;
+}
+
+.ytse-invalidated-banner button:last-of-type {
+  background: transparent;
+  color: var(--ytse-muted, #606060);
+  font-size: 16px;
+  padding: 0 4px;
+}
+
+/* === Floating Fallback Button === */
+.ytse-filter-button.ytse-floating-btn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 99999;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 @media (max-width: 900px) {

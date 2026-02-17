@@ -10,7 +10,15 @@ const DAILY_LIMIT = 10000;
 const API_BASE = "https://www.googleapis.com/youtube/v3";
 
 function storageGet(area, keys) {
-  return new Promise((resolve) => chrome.storage[area].get(keys, resolve));
+  return new Promise((resolve) => {
+    chrome.storage[area].get(keys, (result) => {
+      if (chrome.runtime.lastError) {
+        resolve({});
+        return;
+      }
+      resolve(result);
+    });
+  });
 }
 
 function storageSet(area, obj) {
@@ -54,19 +62,41 @@ async function getApiKey() {
   return typeof v === "string" ? v.trim() : "";
 }
 
+const FETCH_TIMEOUT_MS = 15000;
+
 async function ytFetch(resource, params, apiKey) {
   const url = new URL(`${API_BASE}/${resource}`);
   Object.entries(params).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   });
   url.searchParams.set("key", apiKey);
-  const res = await fetch(url.toString());
-  const json = await res.json();
-  if (!res.ok) {
-    const msg = json && json.error && json.error.message ? json.error.message : `HTTP ${res.status}`;
-    throw new Error(msg);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url.toString(), { signal: controller.signal });
+    if (!res.ok) {
+      let rawMsg = `HTTP ${res.status}`;
+      try {
+        const json = await res.json();
+        if (json && json.error && json.error.message) rawMsg = json.error.message;
+      } catch (_) {}
+      // Provide user-friendly messages for common errors
+      let msg = rawMsg;
+      if (res.status === 403 || /quota/i.test(rawMsg)) {
+        msg = "API\u306E\u5229\u7528\u4E0A\u9650\u306B\u9054\u3057\u307E\u3057\u305F\u3002\u3057\u3070\u3089\u304F\u3057\u3066\u304B\u3089\u518D\u5EA6\u304A\u8A66\u3057\u304F\u3060\u3055\u3044\u3002";
+      } else if (res.status === 400) {
+        msg = "API\u30EA\u30AF\u30A8\u30B9\u30C8\u304C\u7121\u52B9\u3067\u3059\u3002API\u30AD\u30FC\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
+      } else if (res.status === 401) {
+        msg = "API\u30AD\u30FC\u304C\u7121\u52B9\u3067\u3059\u3002\u8A2D\u5B9A\u753B\u9762\u3067\u30AD\u30FC\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
+      } else if (res.status >= 500) {
+        msg = "YouTube API\u30B5\u30FC\u30D0\u30FC\u30A8\u30E9\u30FC\u3067\u3059\u3002\u3057\u3070\u3089\u304F\u3057\u3066\u304B\u3089\u518D\u5EA6\u304A\u8A66\u3057\u304F\u3060\u3055\u3044\u3002";
+      }
+      throw new Error(msg);
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(timeoutId);
   }
-  return json;
 }
 
 function parseDurationToSeconds(iso) {
@@ -87,14 +117,21 @@ function normalizeVideoItem(searchItem, detail, channelStats) {
   const thumb = thumbs.maxres || thumbs.standard || thumbs.high || thumbs.medium || thumbs.default || {};
   const durationISO = (detail.contentDetails && detail.contentDetails.duration) || "PT0S";
   const durationSec = parseDurationToSeconds(durationISO);
-  const verticalThumb = Number(thumb.height || 0) > Number(thumb.width || 0);
-  const isShort = durationSec <= 60 && verticalThumb;
+  const isShort = durationSec > 0 && durationSec <= 60;
   const url = isShort
     ? `https://www.youtube.com/shorts/${id}`
     : `https://www.youtube.com/watch?v=${id}`;
 
   const chId = snippet.channelId || "";
   const chStats = (channelStats && chId) ? channelStats.get(chId) : null;
+
+  const viewCount = Number(stats.viewCount || 0);
+  const likeCount = Number(stats.likeCount || 0);
+  const commentCount = Number(stats.commentCount || 0);
+  const subscriberCount = chStats ? Number(chStats.subscriberCount || 0) : -1;
+
+  const engagementRate = viewCount > 0 ? (likeCount + commentCount) / viewCount : 0;
+  const viewSubRatio = subscriberCount > 0 ? viewCount / subscriberCount : -1;
 
   return {
     videoId: id,
@@ -104,9 +141,13 @@ function normalizeVideoItem(searchItem, detail, channelStats) {
     channelTitle: snippet.channelTitle || "",
     publishedAt: snippet.publishedAt || "",
     thumbnailUrl: thumb.url || "",
-    viewCount: Number(stats.viewCount || 0),
-    subscriberCount: chStats ? Number(chStats.subscriberCount || 0) : -1,
+    viewCount,
+    likeCount,
+    commentCount,
+    subscriberCount,
     hiddenSubscriberCount: chStats ? !!chStats.hiddenSubscriberCount : false,
+    engagementRate,
+    viewSubRatio,
     durationISO,
     durationSec,
     url,
@@ -115,8 +156,15 @@ function normalizeVideoItem(searchItem, detail, channelStats) {
 }
 
 function resolveApiOrder(sort) {
-  if (sort && sort.viewOrder === "high") return "viewCount";
-  if (sort && sort.dateOrder === "new") return "date";
+  if (!sort) return "relevance";
+  var datePri = sort.sortPriority === "date";
+  if (datePri) {
+    if (sort.dateOrder === "new") return "date";
+    if (sort.viewOrder === "high") return "viewCount";
+  } else {
+    if (sort.viewOrder === "high") return "viewCount";
+    if (sort.dateOrder === "new") return "date";
+  }
   return "relevance";
 }
 
@@ -138,9 +186,19 @@ async function getCacheEntry(cacheKey) {
   return cache[cacheKey] || null;
 }
 
+const MAX_CACHE_ENTRIES = 30;
+
 async function setCacheEntry(cacheKey, data) {
   const cache = await loadCache();
   cache[cacheKey] = { ts: Date.now(), data };
+  // Enforce max entries by evicting oldest
+  const keys = Object.keys(cache);
+  if (keys.length > MAX_CACHE_ENTRIES) {
+    const sorted = keys.sort((a, b) => (cache[a].ts || 0) - (cache[b].ts || 0));
+    while (Object.keys(cache).length > MAX_CACHE_ENTRIES) {
+      delete cache[sorted.shift()];
+    }
+  }
   await storageSet("local", { [STORAGE_KEYS.CACHE]: cache });
 }
 
@@ -218,11 +276,17 @@ chrome.runtime.onInstalled.addListener(async () => {
   }
 });
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
       if (!msg || !msg.type) {
         sendResponse({ ok: false, error: "INVALID_MESSAGE" });
+        return;
+      }
+
+      // Validate sender is from this extension
+      if (sender.id !== chrome.runtime.id) {
+        sendResponse({ ok: false, error: "UNAUTHORIZED" });
         return;
       }
 
@@ -245,6 +309,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       if (msg.type === "ytse:testApiKey") {
+        // Only allow from options page
+        const extOrigin = chrome.runtime.getURL("");
+        if (!sender.url || !sender.url.startsWith(extOrigin)) {
+          sendResponse({ ok: false, error: "UNAUTHORIZED" });
+          return;
+        }
         const key = (msg.payload && msg.payload.apiKey ? msg.payload.apiKey : await getApiKey()).trim();
         if (!key) {
           sendResponse({ ok: false, error: "APIキーが未入力です。" });
@@ -257,6 +327,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       if (msg.type === "ytse:search") {
+        // Quota pre-check
+        const preQuota = await getQuotaState();
+        if (preQuota.used >= DAILY_LIMIT) {
+          sendResponse({ ok: false, error: "quotaExceeded: 1日のAPI使用量上限に達しました。" });
+          return;
+        }
         const payload = msg.payload || {};
         if (!payload.query) {
           sendResponse({ ok: true, data: { items: [], nextPageToken: null } });
@@ -302,7 +378,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
       sendResponse({ ok: false, error: "UNSUPPORTED_MESSAGE" });
     } catch (err) {
-      sendResponse({ ok: false, error: String(err && err.message ? err.message : err) });
+      let errMsg = String(err && err.message ? err.message : err);
+      if (/Failed to fetch|NetworkError|AbortError|network/i.test(errMsg)) {
+        errMsg = "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u30A8\u30E9\u30FC\u3067\u3059\u3002\u30A4\u30F3\u30BF\u30FC\u30CD\u30C3\u30C8\u63A5\u7D9A\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002";
+      }
+      sendResponse({ ok: false, error: errMsg });
     }
   })();
 

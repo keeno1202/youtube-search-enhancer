@@ -91,12 +91,25 @@ window.YTSE.blockManager = (() => {
     return readList();
   }
 
+  let _cachedSet = null;
+  let _toggleLock = Promise.resolve();
+
+  // Invalidate cache when storage changes
+  try {
+    chrome.storage.onChanged.addListener((changes) => {
+      if (changes[SYNC_KEY] || changes[LOCAL_KEY]) _cachedSet = null;
+    });
+  } catch (_) {}
+
   async function getBlockedSet() {
+    if (_cachedSet) return _cachedSet;
     const list = await readList();
-    return new Set(list.map((x) => x.channelId));
+    _cachedSet = new Set(list.map((x) => x.channelId));
+    return _cachedSet;
   }
 
   async function upsert(channelId, channelTitle) {
+    _cachedSet = null;
     const list = await readList();
     const map = new Map(list.map((x) => [x.channelId, x]));
     map.set(channelId, {
@@ -109,6 +122,7 @@ window.YTSE.blockManager = (() => {
   }
 
   async function remove(channelId) {
+    _cachedSet = null;
     const list = await readList();
     const next = list.filter((x) => x.channelId !== channelId);
     await persist(next);
@@ -116,13 +130,28 @@ window.YTSE.blockManager = (() => {
   }
 
   async function toggle(channelId, channelTitle) {
-    const set = await getBlockedSet();
-    if (set.has(channelId)) {
-      await remove(channelId);
-      return { blocked: false };
-    }
-    await upsert(channelId, channelTitle);
-    return { blocked: true };
+    // Serialize toggle operations to prevent race conditions
+    const result = _toggleLock = _toggleLock.then(async () => {
+      _cachedSet = null;
+      const list = await readList();
+      const map = new Map(list.map((x) => [x.channelId, x]));
+      if (map.has(channelId)) {
+        map.delete(channelId);
+        await persist(Array.from(map.values()));
+        return { blocked: false };
+      }
+      map.set(channelId, {
+        channelId,
+        channelTitle: String(channelTitle || ""),
+        blockedAt: Date.now()
+      });
+      await persist(Array.from(map.values()));
+      return { blocked: true };
+    }).catch((err) => {
+      _cachedSet = null;
+      throw err;
+    });
+    return result;
   }
 
   return {

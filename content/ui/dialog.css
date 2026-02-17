@@ -91,6 +91,17 @@
   background: var(--ytse-border);
 }
 
+.ytse-dialog-head .ytse-close-btn {
+  background: #ff4e45;
+  color: #fff;
+  border-color: #ff4e45;
+}
+
+.ytse-dialog-head .ytse-close-btn:hover {
+  background: #e53935;
+  border-color: #e53935;
+}
+
 /* === Error & API Guide === */
 .ytse-error {
   color: #ff4e45;
@@ -124,6 +135,78 @@
 
 .ytse-api-guide button:hover {
   opacity: 0.88;
+}
+
+/* === Setup Guide (Initial Wizard) === */
+.ytse-setup-guide {
+  border: 1px solid var(--ytse-border);
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-top: 6px;
+  background: var(--ytse-btn-bg);
+}
+
+.ytse-setup-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ytse-setup-desc {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--ytse-muted);
+  line-height: 1.6;
+}
+
+.ytse-setup-steps {
+  margin: 0 0 16px;
+  padding-left: 22px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ytse-fg);
+}
+
+.ytse-setup-steps li {
+  margin-bottom: 2px;
+}
+
+.ytse-setup-btn-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ytse-setup-btn-primary {
+  border: 1px solid var(--ytse-accent);
+  background: var(--ytse-accent);
+  color: #fff;
+  border-radius: 18px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity 0.15s;
+}
+
+.ytse-setup-btn-primary:hover {
+  opacity: 0.88;
+}
+
+.ytse-setup-btn-secondary {
+  display: inline-block;
+  border: 1px solid var(--ytse-border);
+  background: var(--ytse-btn-bg);
+  color: var(--ytse-btn-fg);
+  border-radius: 18px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.ytse-setup-btn-secondary:hover {
+  background: var(--ytse-border);
 }
 
 /* === Dialog Body === */
@@ -380,6 +463,26 @@ html[dark] .ytse-ds-thumb:focus-visible {
 
 html[dark] .ytse-ds-thumb.ytse-ds-active {
   box-shadow: 0 0 0 6px rgba(62, 166, 255, 0.25);
+}
+
+.ytse-ds-tooltip {
+  position: absolute;
+  top: -28px;
+  left: 0;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.ytse-ds-tooltip.ytse-ds-tooltip-visible {
+  opacity: 1;
 }
 
 .ytse-ds-inputs {

@@ -14,7 +14,10 @@
       <h2>APIキー設定</h2>
       <p class="desc">YouTube Data API v3 の API キーを入力してください。</p>
       <label for="apiKey">APIキー</label>
-      <input id="apiKey" type="text" autocomplete="off" spellcheck="false">
+      <div class="api-key-wrap">
+        <input id="apiKey" type="password" autocomplete="off" spellcheck="false">
+        <button id="toggleKey" type="button" class="toggle-key" title="表示/非表示">👁</button>
+      </div>
       <div class="row">
         <button id="saveBtn" type="button">保存</button>
         <button id="testBtn" type="button">テスト</button>
@@ -47,6 +50,16 @@
     </section>
   </main>
 
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <div id="confirmOverlay" class="confirm-overlay" style="display:none">
+    <div class="confirm-box">
+      <p id="confirmMsg" class="confirm-msg"></p>
+      <div class="confirm-actions">
+        <button id="confirmCancel" type="button">キャンセル</button>
+        <button id="confirmOk" type="button" class="confirm-ok">解除</button>
+      </div>
+    </div>
+  </div>
   <script src="options.js"></script>
 </body>
 </html>

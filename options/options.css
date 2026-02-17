@@ -40,6 +40,7 @@ h1 {
   margin: 0 0 20px;
   font-size: 24px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 h2 {
@@ -57,7 +58,7 @@ h2 {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 20px;
   margin-bottom: 16px;
 }
@@ -69,7 +70,8 @@ label {
   font-weight: 500;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="password"] {
   width: 100%;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -79,11 +81,41 @@ input[type="text"] {
   background: var(--card);
   color: var(--fg);
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-input[type="text"]:focus {
+input[type="text"]:focus,
+input[type="password"]:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.api-key-wrap {
+  position: relative;
+}
+
+.api-key-wrap input {
+  padding-right: 44px;
+}
+
+.toggle-key {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none !important;
+  background: transparent !important;
+  padding: 4px 8px !important;
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+  border-radius: 6px !important;
+}
+
+.toggle-key:hover {
+  opacity: 1;
+  background: transparent !important;
 }
 
 .row {
@@ -107,7 +139,7 @@ button,
   font-family: Roboto, sans-serif;
   font-size: 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--card);
   color: var(--fg);
   text-decoration: none;
@@ -162,6 +194,11 @@ button:hover,
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px 12px;
+  transition: background 0.1s;
+}
+
+.item:hover {
+  background: var(--bg);
 }
 
 .item .channel-link {
@@ -171,15 +208,117 @@ button:hover,
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
+  transition: color 0.15s;
 }
 
 .item .channel-link:hover {
   color: var(--accent);
-  text-decoration: underline;
+}
+
+.item button {
+  font-size: 13px;
+  padding: 6px 12px;
 }
 
 .item span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* === Toast Notification === */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.toast-item {
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  pointer-events: auto;
+  animation: toast-in 0.25s ease-out;
+  max-width: 400px;
+  text-align: center;
+}
+
+.toast-item.toast-error {
+  border-color: #ff4e45;
+  color: #ff4e45;
+}
+
+.toast-item.toast-success {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toast-item.toast-out {
+  animation: toast-out 0.2s ease-in forwards;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+
+/* === Confirm Dialog === */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.confirm-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 380px;
+  width: 90%;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  animation: toast-in 0.2s ease-out;
+}
+
+.confirm-msg {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-ok {
+  background: #ff4e45 !important;
+  color: #fff !important;
+  border-color: #ff4e45 !important;
+}
+
+.confirm-ok:hover {
+  opacity: 0.88;
+  background: #ff4e45 !important;
 }

@@ -1,31 +1,86 @@
 // Runs in MAIN world to extract browseId and content type from YouTube's Polymer data
 // and expose them as DOM attributes readable by the ISOLATED world content script.
 (() => {
+  function extractBrowseId(data) {
+    try {
+      // Path 1: videoRenderer (legacy)
+      const runs = data?.content?.videoRenderer?.ownerText?.runs;
+      if (runs && runs[0]) {
+        const bid = runs[0]?.navigationEndpoint?.browseEndpoint?.browseId;
+        if (bid && bid.startsWith("UC")) return bid;
+      }
+      // Path 2: richItemRenderer wrapper (legacy)
+      const content = data?.content;
+      if (content) {
+        const renderer = content.videoRenderer || content.reelItemRenderer || content.shortsLockupViewModel;
+        if (renderer) {
+          const ownerRuns = renderer.ownerText?.runs || renderer.shortBylineText?.runs || [];
+          for (const run of ownerRuns) {
+            const bid = run?.navigationEndpoint?.browseEndpoint?.browseId;
+            if (bid && bid.startsWith("UC")) return bid;
+          }
+        }
+      }
+      // Path 3: lockupViewModel (2025+ format)
+      const lvm = content?.lockupViewModel;
+      if (lvm) {
+        const rows = lvm.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows;
+        if (rows) {
+          for (const row of rows) {
+            const parts = row.metadataParts;
+            if (!parts) continue;
+            for (const part of parts) {
+              const bid = part?.text?.commandRuns?.[0]?.onTap?.innertubeCommand?.browseEndpoint?.browseId;
+              if (bid && bid.startsWith("UC")) return bid;
+            }
+          }
+        }
+      }
+      // Path 4: fallback - string search
+      const snippet = JSON.stringify(content || data?.originalData || "").slice(0, 10000);
+      const m = snippet.match(/"browseId":"(UC[^"]+)"/);
+      if (m) return m[1];
+    } catch (_) {}
+    return null;
+  }
+
+  function detectContentType(data) {
+    try {
+      const content = data?.content;
+      if (content) {
+        if (content.shortsLockupViewModel || content.reelItemRenderer) return "shorts";
+        const lvm = content.lockupViewModel;
+        if (lvm && lvm.contentType === "LOCKUP_CONTENT_TYPE_SHORT") return "shorts";
+      }
+    } catch (_) {}
+    return "video";
+  }
+
   function annotateCards() {
     const cards = document.querySelectorAll("ytd-rich-item-renderer:not([data-ytse-annotated])");
     cards.forEach((card) => {
       card.setAttribute("data-ytse-annotated", "1");
       if (!card.data) return;
-      try {
-        const str = JSON.stringify(card.data);
-        const m = str.match(/"browseId":"(UC[^"]+)"/);
-        if (m) card.setAttribute("data-ytse-browse-id", m[1]);
-        if (str.includes("shortsLockupViewModel") || str.includes("reelItemRenderer")) {
-          card.setAttribute("data-ytse-content-type", "shorts");
-        } else {
-          card.setAttribute("data-ytse-content-type", "video");
-        }
-      } catch (_) {}
+      const browseId = extractBrowseId(card.data);
+      if (browseId) card.setAttribute("data-ytse-browse-id", browseId);
+      card.setAttribute("data-ytse-content-type", detectContentType(card.data));
     });
   }
 
   annotateCards();
   let timer = null;
-  new MutationObserver(() => {
+  const observer = new MutationObserver(() => {
     if (timer) return;
     timer = setTimeout(() => {
       timer = null;
       annotateCards();
     }, 200);
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  // Cleanup on page unload to prevent leaks
+  window.addEventListener("pagehide", () => {
+    observer.disconnect();
+    if (timer) { clearTimeout(timer); timer = null; }
+  });
 })();
