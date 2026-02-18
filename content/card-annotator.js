@@ -67,6 +67,23 @@
     });
   }
 
+  // Retry browseId extraction for cards that were annotated but didn't get a browseId
+  // (YouTube's Polymer data may not be fully hydrated during initial annotation after SPA navigation)
+  function reannotateIncomplete() {
+    const cards = document.querySelectorAll(
+      "ytd-rich-item-renderer[data-ytse-annotated]:not([data-ytse-browse-id])"
+    );
+    cards.forEach((card) => {
+      if (!card.data) return;
+      const browseId = extractBrowseId(card.data);
+      if (browseId) {
+        card.setAttribute("data-ytse-browse-id", browseId);
+        // Re-set annotated attribute to trigger content.js MutationObserver
+        card.setAttribute("data-ytse-annotated", "1");
+      }
+    });
+  }
+
   function clearAnnotations() {
     document.querySelectorAll("ytd-rich-item-renderer[data-ytse-annotated]").forEach((card) => {
       card.removeAttribute("data-ytse-annotated");
@@ -82,6 +99,7 @@
     timer = setTimeout(() => {
       timer = null;
       annotateCards();
+      reannotateIncomplete();
     }, 200);
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
@@ -92,8 +110,9 @@
     if (timer) { clearTimeout(timer); timer = null; }
     // Immediate + delayed passes to catch progressively rendered cards
     annotateCards();
-    setTimeout(annotateCards, 300);
-    setTimeout(annotateCards, 1000);
+    setTimeout(() => { annotateCards(); reannotateIncomplete(); }, 300);
+    setTimeout(() => { annotateCards(); reannotateIncomplete(); }, 1000);
+    setTimeout(reannotateIncomplete, 2000);
   });
 
   // Cleanup on page unload to prevent leaks

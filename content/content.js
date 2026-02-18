@@ -546,16 +546,14 @@
 
       const info = getChannelInfoFromCard(card);
       if (!info) {
-        if (card.hasAttribute("data-ytse-annotated")) {
-          card.setAttribute("ytse-block-done", "1");
-        }
+        // Don't mark as done - card-annotator may re-annotate with browseId later
+        // after YouTube's Polymer data finishes hydrating (SPA navigation timing)
         return;
       }
-      card.setAttribute("ytse-block-done", "1");
 
       const metaRow = card.querySelector("yt-content-metadata-view-model .yt-content-metadata-view-model__metadata-row");
       const channelNameEl = metaRow || card.querySelector("ytd-channel-name");
-      if (!channelNameEl) return;
+      if (!channelNameEl) return; // Don't mark done - parent may appear after YouTube finishes rendering
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -580,6 +578,8 @@
       });
 
       channelNameEl.appendChild(btn);
+      // Mark done only AFTER button is successfully appended
+      card.setAttribute("ytse-block-done", "1");
     });
 
     applyHomeVisibility();
@@ -685,15 +685,13 @@
       if (!isContextValid()) return;
     }
 
-    try {
-      await injectHomeBlockButtons();
-    } catch (_) {
-      if (!isContextValid()) return;
-    }
-
-    // Retry for cards that render after navigation completes
-    setTimeout(() => { injectHomeBlockButtons().catch(() => {}); }, 500);
+    // Don't inject immediately - YouTube's SPA navigation may still be updating
+    // card content and card-annotator needs time to re-annotate with browseId.
+    // Use staggered retries after card-annotator has had time to process.
+    setTimeout(() => { injectHomeBlockButtons().catch(() => {}); }, 300);
+    setTimeout(() => { injectHomeBlockButtons().catch(() => {}); }, 800);
     setTimeout(() => { injectHomeBlockButtons().catch(() => {}); }, 1500);
+    setTimeout(() => { injectHomeBlockButtons().catch(() => {}); }, 3000);
 
     if (!routeReady) {
       routeReady = true;
